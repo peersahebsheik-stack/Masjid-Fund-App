@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "386108615689",
+    "project_id": "masjid-fund-app-d9011",
+    "storage_bucket": "masjid-fund-app-d9011.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:386108615689:android:800e994695ce133cc11cd8",
+        "android_client_info": {
+          "package_name": "com.masjidfund.app"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBQxMeQ5z_xMm8huUr1veDUY5blw9nu2Bo"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
