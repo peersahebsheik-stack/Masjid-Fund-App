@@ -112,4 +112,9 @@ public class MainActivity extends Activity {
 
         passwordInput = addInput(
             "Password",
-            
+                    addButton("Logout", v -> {
+            auth.signOut();
+            showLogin();
+        });
+    }
+}
