@@ -127,4 +127,265 @@ public class MainActivity extends Activity {
         layout.addView(button, params);
     }
 
-    private void message(String text
+    private void message(String text) {
+        Toast.makeText(
+            this,
+            text,
+            Toast.LENGTH_LONG
+        ).show();
+    }
+
+    private void showLogin() {
+
+        createScreen("MASJID FUND APP");
+
+        emailInput = addInput(
+            "Email Address",
+            InputType.TYPE_CLASS_TEXT |
+            InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS
+        );
+
+        passwordInput = addInput(
+            "Password",
+            InputType.TYPE_CLASS_TEXT |
+            InputType.TYPE_TEXT_VARIATION_PASSWORD
+        );
+
+        addButton("Login", v -> login());
+
+        addButton(
+            "Create New Account",
+            v -> register()
+        );
+
+        addButton(
+            "Forgot Password",
+            v -> resetPassword()
+        );
+
+        addButton(
+            "Resend Verification Email",
+            v -> resendVerification()
+        );
+    }
+
+    private void login() {
+
+        String email =
+            emailInput.getText().toString().trim();
+
+        String password =
+            passwordInput.getText().toString();
+
+        if (email.isEmpty() || password.isEmpty()) {
+            message("Enter email and password");
+            return;
+        }
+
+        auth.signInWithEmailAndPassword(email, password)
+            .addOnCompleteListener(this, task -> {
+
+                if (!task.isSuccessful()) {
+                    message("Login failed. Check credentials.");
+                    return;
+                }
+
+                FirebaseUser user = auth.getCurrentUser();
+
+                if (user == null) {
+                    message("User not found");
+                    return;
+                }
+
+                user.reload().addOnCompleteListener(
+                    reloadTask -> {
+
+                        if (reloadTask.isSuccessful()
+                                && user.isEmailVerified()) {
+
+                            showDashboard();
+
+                        } else {
+
+                            message(
+                                "Please verify your email first"
+                            );
+
+                            auth.signOut();
+                        }
+                    }
+                );
+            });
+    }
+
+    private void register() {
+
+        String email =
+            emailInput.getText().toString().trim();
+
+        String password =
+            passwordInput.getText().toString();
+
+        if (email.isEmpty() || password.length() < 6) {
+            message(
+                "Enter valid email and password of at least 6 characters"
+            );
+            return;
+        }
+
+        auth.createUserWithEmailAndPassword(email, password)
+            .addOnCompleteListener(this, task -> {
+
+                if (!task.isSuccessful()) {
+                    message("Registration failed");
+                    return;
+                }
+
+                FirebaseUser user = auth.getCurrentUser();
+
+                if (user == null) {
+                    message("Registration error");
+                    return;
+                }
+
+                user.sendEmailVerification()
+                    .addOnCompleteListener(result -> {
+
+                        if (result.isSuccessful()) {
+
+                            message(
+                                "Verification email sent. Check your inbox."
+                            );
+
+                        } else {
+
+                            message(
+                                "Account created, but verification email failed. Please retry."
+                            );
+                        }
+
+                        auth.signOut();
+                    });
+            });
+    }
+
+    private void resetPassword() {
+
+        String email =
+            emailInput.getText().toString().trim();
+
+        if (email.isEmpty()) {
+            message("Enter your email address");
+            return;
+        }
+
+        auth.sendPasswordResetEmail(email)
+            .addOnCompleteListener(this, task -> {
+
+                if (task.isSuccessful()) {
+
+                    message(
+                        "Password reset email requested"
+                    );
+
+                } else {
+
+                    message(
+                        "Unable to process password reset"
+                    );
+                }
+            });
+    }
+
+    private void resendVerification() {
+
+        String email =
+            emailInput.getText().toString().trim();
+
+        String password =
+            passwordInput.getText().toString();
+
+        if (email.isEmpty() || password.isEmpty()) {
+            message("Enter email and password");
+            return;
+        }
+
+        auth.signInWithEmailAndPassword(email, password)
+            .addOnCompleteListener(this, task -> {
+
+                if (!task.isSuccessful()) {
+                    message("Authentication failed");
+                    return;
+                }
+
+                FirebaseUser user = auth.getCurrentUser();
+
+                if (user == null) {
+                    auth.signOut();
+                    return;
+                }
+
+                user.sendEmailVerification()
+                    .addOnCompleteListener(result -> {
+
+                        if (result.isSuccessful()) {
+
+                            message(
+                                "Verification email sent"
+                            );
+
+                        } else {
+
+                            message(
+                                "Unable to send verification email"
+                            );
+                        }
+
+                        auth.signOut();
+                    });
+            });
+    }
+
+    private void showDashboard() {
+
+        createScreen("MASJID FUND DASHBOARD");
+
+        FirebaseUser user = auth.getCurrentUser();
+
+        if (user != null) {
+
+            TextView welcome = new TextView(this);
+
+            welcome.setText(
+                "Welcome\n" + user.getEmail()
+            );
+
+            welcome.setTextSize(18);
+            welcome.setGravity(Gravity.CENTER);
+            welcome.setPadding(0, 20, 0, 30);
+
+            layout.addView(welcome);
+        }
+
+        TextView info = new TextView(this);
+
+        info.setText(
+            "Login Successful!\n\n" +
+            "Welcome to Masjid Fund App.\n\n" +
+            "Your account is authenticated with Firebase.\n\n" +
+            "Masjid registration, donations, expenses, " +
+            "committee management and financial reports " +
+            "will be added in the next development phase."
+        );
+
+        info.setTextSize(17);
+        info.setGravity(Gravity.CENTER);
+
+        layout.addView(info);
+
+        addButton("Logout", v -> {
+            auth.signOut();
+            showLogin();
+        });
+    }
+}
