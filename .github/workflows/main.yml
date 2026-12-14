@@ -15,7 +15,6 @@ jobs:
       contents: read
 
     steps:
-
       - name: Checkout source
         uses: actions/checkout@v4
 
@@ -52,30 +51,78 @@ jobs:
         with:
           gradle-version: '8.9'
 
-      - name: Build Debug APK
+      - name: Restore Signing Keystore
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
         run: |
-          gradle --no-daemon assembleDebug
+          if [ -z "$KEYSTORE_BASE64" ]; then
+            echo "KEYSTORE_BASE64 secret is missing"
+            exit 1
+          fi
 
-      - name: Show Android SHA Fingerprints
+          printf '%s' "$KEYSTORE_BASE64" \
+            | base64 --decode > "$RUNNER_TEMP/masjid-fund-release.jks"
+
+      - name: Build Signed Release APK and AAB
+        env:
+          STORE_FILE: ${{ runner.temp }}/masjid-fund-release.jks
+          STORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        shell: bash
         run: |
-          gradle --no-daemon signingReport
+          cat > "$RUNNER_TEMP/signing.gradle" <<'EOF'
+          allprojects {
+              plugins.withId('com.android.application') {
+                  android {
+                      signingConfigs {
+                          release {
+                              storeFile file(System.getenv('STORE_FILE'))
+                              storePassword System.getenv('STORE_PASSWORD')
+                              keyAlias System.getenv('KEY_ALIAS')
+                              keyPassword System.getenv('KEY_PASSWORD')
+                          }
+                      }
+                      buildTypes {
+                          release {
+                              signingConfig signingConfigs.release
+                          }
+                      }
+                  }
+              }
+          }
+          EOF
 
-      - name: Build Release AAB
+          gradle --no-daemon \
+            --init-script "$RUNNER_TEMP/signing.gradle" \
+            assembleRelease bundleRelease
+
+      - name: Verify APK Signature
+        shell: bash
         run: |
-          gradle --no-daemon bundleRelease
+          APKSIGNER="$ANDROID_HOME/build-tools/35.0.0/apksigner"
+          APK=$(find app/build/outputs/apk/release \
+            -name "*.apk" -type f | head -n 1)
 
-      - name: Upload APK
+          if [ -z "$APK" ]; then
+            echo "Release APK not found"
+            exit 1
+          fi
+
+          "$APKSIGNER" verify --verbose --print-certs "$APK"
+
+      - name: Upload Signed APK
         uses: actions/upload-artifact@v4
         with:
-          name: Masjid-Fund-APK
-          path: app/build/outputs/apk/debug/*.apk
+          name: Masjid-Fund-Signed-APK
+          path: app/build/outputs/apk/release/*.apk
           if-no-files-found: error
           retention-days: 30
 
-      - name: Upload AAB
+      - name: Upload Signed AAB
         uses: actions/upload-artifact@v4
         with:
-          name: Masjid-Fund-AAB
+          name: Masjid-Fund-Signed-AAB
           path: app/build/outputs/bundle/release/*.aab
           if-no-files-found: error
           retention-days: 30
