@@ -52,13 +52,13 @@ jobs:
         with:
           gradle-version: '8.9'
 
-      - name: Show Android SHA Fingerprints
-        run: |
-          gradle --no-daemon signingReport
-
       - name: Build Debug APK
         run: |
           gradle --no-daemon assembleDebug
+
+      - name: Show Android SHA Fingerprints
+        run: |
+          gradle --no-daemon signingReport
 
       - name: Build Release AAB
         run: |
