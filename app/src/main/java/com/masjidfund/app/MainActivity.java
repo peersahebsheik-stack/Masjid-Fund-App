@@ -24,13 +24,13 @@ public class MainActivity extends Activity {
     private EditText emailInput;
     private EditText passwordInput;
 
+    private final int GREEN = Color.rgb(20, 95, 65);
+
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
 
-        getWindow().setStatusBarColor(
-            Color.rgb(20, 95, 65)
-        );
+        getWindow().setStatusBarColor(GREEN);
 
         auth = FirebaseAuth.getInstance();
 
@@ -38,9 +38,11 @@ public class MainActivity extends Activity {
 
         if (user != null) {
             user.reload().addOnCompleteListener(task -> {
+                FirebaseUser current = auth.getCurrentUser();
+
                 if (task.isSuccessful()
-                        && auth.getCurrentUser() != null
-                        && auth.getCurrentUser().isEmailVerified()) {
+                        && current != null
+                        && current.isEmailVerified()) {
                     showDashboard();
                 } else {
                     auth.signOut();
@@ -55,10 +57,9 @@ public class MainActivity extends Activity {
     private void createScreen(String title) {
 
         ScrollView scroll = new ScrollView(this);
-
         scroll.setFillViewport(true);
         scroll.setBackgroundColor(
-            Color.rgb(245, 249, 246)
+                Color.rgb(245, 249, 246)
         );
 
         layout = new LinearLayout(this);
@@ -73,17 +74,13 @@ public class MainActivity extends Activity {
         heading.setText(title);
         heading.setTextSize(26);
         heading.setTypeface(null, Typeface.BOLD);
-        heading.setTextColor(
-            Color.rgb(20, 95, 65)
-        );
+        heading.setTextColor(GREEN);
         heading.setGravity(Gravity.CENTER);
 
         layout.addView(heading);
 
         TextView subtitle = new TextView(this);
-        subtitle.setText(
-            "Secure Mosque Fund Management"
-        );
+        subtitle.setText("Secure Mosque Fund Management");
         subtitle.setTextSize(15);
         subtitle.setGravity(Gravity.CENTER);
         subtitle.setPadding(0, 15, 0, 35);
@@ -91,12 +88,9 @@ public class MainActivity extends Activity {
         layout.addView(subtitle);
     }
 
-    private EditText addInput(
-            String hint,
-            int inputType) {
+    private EditText addInput(String hint, int inputType) {
 
         EditText input = new EditText(this);
-
         input.setHint(hint);
         input.setInputType(inputType);
         input.setSingleLine(true);
@@ -114,68 +108,87 @@ public class MainActivity extends Activity {
 
         button.setText(text);
         button.setAllCaps(false);
+        button.setTextSize(16);
         button.setOnClickListener(listener);
 
         LinearLayout.LayoutParams params =
-            new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT,
-                LinearLayout.LayoutParams.WRAP_CONTENT
-            );
+                new LinearLayout.LayoutParams(
+                        LinearLayout.LayoutParams.MATCH_PARENT,
+                        LinearLayout.LayoutParams.WRAP_CONTENT
+                );
 
         params.setMargins(0, 15, 0, 0);
 
         layout.addView(button, params);
     }
 
+    private void addText(String text) {
+
+        TextView view = new TextView(this);
+
+        view.setText(text);
+        view.setTextSize(17);
+        view.setTextColor(Color.DKGRAY);
+        view.setGravity(Gravity.CENTER);
+        view.setPadding(0, 20, 0, 25);
+
+        layout.addView(view);
+    }
+
     private void message(String text) {
+
         Toast.makeText(
-            this,
-            text,
-            Toast.LENGTH_LONG
+                this,
+                text,
+                Toast.LENGTH_LONG
         ).show();
     }
+
+    // LOGIN SCREEN
 
     private void showLogin() {
 
         createScreen("MASJID FUND APP");
 
         emailInput = addInput(
-            "Email Address",
-            InputType.TYPE_CLASS_TEXT |
-            InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS
+                "Email Address",
+                InputType.TYPE_CLASS_TEXT |
+                InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS
         );
 
         passwordInput = addInput(
-            "Password",
-            InputType.TYPE_CLASS_TEXT |
-            InputType.TYPE_TEXT_VARIATION_PASSWORD
+                "Password",
+                InputType.TYPE_CLASS_TEXT |
+                InputType.TYPE_TEXT_VARIATION_PASSWORD
         );
 
         addButton("Login", v -> login());
 
         addButton(
-            "Create New Account",
-            v -> register()
+                "Create New Account",
+                v -> register()
         );
 
         addButton(
-            "Forgot Password",
-            v -> resetPassword()
+                "Forgot Password",
+                v -> resetPassword()
         );
 
         addButton(
-            "Resend Verification Email",
-            v -> resendVerification()
+                "Resend Verification Email",
+                v -> resendVerification()
         );
     }
+
+    // LOGIN
 
     private void login() {
 
         String email =
-            emailInput.getText().toString().trim();
+                emailInput.getText().toString().trim();
 
         String password =
-            passwordInput.getText().toString();
+                passwordInput.getText().toString();
 
         if (email.isEmpty() || password.isEmpty()) {
             message("Enter email and password");
@@ -183,96 +196,102 @@ public class MainActivity extends Activity {
         }
 
         auth.signInWithEmailAndPassword(email, password)
-            .addOnCompleteListener(this, task -> {
+                .addOnCompleteListener(this, task -> {
 
-                if (!task.isSuccessful()) {
-                    message("Login failed. Check credentials.");
-                    return;
-                }
-
-                FirebaseUser user = auth.getCurrentUser();
-
-                if (user == null) {
-                    message("User not found");
-                    return;
-                }
-
-                user.reload().addOnCompleteListener(
-                    reloadTask -> {
-
-                        if (reloadTask.isSuccessful()
-                                && user.isEmailVerified()) {
-
-                            showDashboard();
-
-                        } else {
-
-                            message(
-                                "Please verify your email first"
-                            );
-
-                            auth.signOut();
-                        }
+                    if (!task.isSuccessful()) {
+                        message("Login failed. Check credentials.");
+                        return;
                     }
-                );
-            });
+
+                    FirebaseUser user = auth.getCurrentUser();
+
+                    if (user == null) {
+                        message("User not found");
+                        return;
+                    }
+
+                    user.reload().addOnCompleteListener(
+                            reloadTask -> {
+
+                                if (reloadTask.isSuccessful()
+                                        && user.isEmailVerified()) {
+
+                                    showDashboard();
+
+                                } else {
+
+                                    message(
+                                            "Please verify your email first"
+                                    );
+
+                                    auth.signOut();
+                                }
+                            }
+                    );
+                });
     }
+
+    // REGISTER
 
     private void register() {
 
         String email =
-            emailInput.getText().toString().trim();
+                emailInput.getText().toString().trim();
 
         String password =
-            passwordInput.getText().toString();
+                passwordInput.getText().toString();
 
         if (email.isEmpty() || password.length() < 6) {
+
             message(
-                "Enter valid email and password of at least 6 characters"
+                    "Enter valid email and password of at least 6 characters"
             );
+
             return;
         }
 
         auth.createUserWithEmailAndPassword(email, password)
-            .addOnCompleteListener(this, task -> {
+                .addOnCompleteListener(this, task -> {
 
-                if (!task.isSuccessful()) {
-                    message("Registration failed");
-                    return;
-                }
+                    if (!task.isSuccessful()) {
+                        message("Registration failed");
+                        return;
+                    }
 
-                FirebaseUser user = auth.getCurrentUser();
+                    FirebaseUser user = auth.getCurrentUser();
 
-                if (user == null) {
-                    message("Registration error");
-                    return;
-                }
+                    if (user == null) {
+                        message("Registration error");
+                        return;
+                    }
 
-                user.sendEmailVerification()
-                    .addOnCompleteListener(result -> {
+                    user.sendEmailVerification()
+                            .addOnCompleteListener(result -> {
 
-                        if (result.isSuccessful()) {
+                                if (result.isSuccessful()) {
 
-                            message(
-                                "Verification email sent. Check your inbox."
-                            );
+                                    message(
+                                            "Verification email sent. Check your inbox."
+                                    );
 
-                        } else {
+                                } else {
 
-                            message(
-                                "Account created, but verification email failed. Please retry."
-                            );
-                        }
+                                    message(
+                                            "Account created, but verification email failed."
+                                    );
+                                }
 
-                        auth.signOut();
-                    });
-            });
+                                auth.signOut();
+                            });
+                });
     }
+
+    // RESET PASSWORD
 
     private void resetPassword() {
 
         String email =
-            emailInput.getText().toString().trim();
+                emailInput.getText().toString().trim();
 
         if (email.isEmpty()) {
             message("Enter your email address");
@@ -280,30 +299,28 @@ public class MainActivity extends Activity {
         }
 
         auth.sendPasswordResetEmail(email)
-            .addOnCompleteListener(this, task -> {
+                .addOnCompleteListener(this, task -> {
 
-                if (task.isSuccessful()) {
+                    if (task.isSuccessful()) {
 
-                    message(
-                        "Password reset email requested"
-                    );
+                        message("Password reset email requested");
 
-                } else {
+                    } else {
 
-                    message(
-                        "Unable to process password reset"
-                    );
-                }
-            });
+                        message("Unable to process password reset");
+                    }
+                });
     }
+
+    // RESEND EMAIL VERIFICATION
 
     private void resendVerification() {
 
         String email =
-            emailInput.getText().toString().trim();
+                emailInput.getText().toString().trim();
 
         String password =
-            passwordInput.getText().toString();
+                passwordInput.getText().toString();
 
         if (email.isEmpty() || password.isEmpty()) {
             message("Enter email and password");
@@ -311,40 +328,38 @@ public class MainActivity extends Activity {
         }
 
         auth.signInWithEmailAndPassword(email, password)
-            .addOnCompleteListener(this, task -> {
+                .addOnCompleteListener(this, task -> {
 
-                if (!task.isSuccessful()) {
-                    message("Authentication failed");
-                    return;
-                }
+                    if (!task.isSuccessful()) {
+                        message("Authentication failed");
+                        return;
+                    }
 
-                FirebaseUser user = auth.getCurrentUser();
+                    FirebaseUser user = auth.getCurrentUser();
 
-                if (user == null) {
-                    auth.signOut();
-                    return;
-                }
-
-                user.sendEmailVerification()
-                    .addOnCompleteListener(result -> {
-
-                        if (result.isSuccessful()) {
-
-                            message(
-                                "Verification email sent"
-                            );
-
-                        } else {
-
-                            message(
-                                "Unable to send verification email"
-                            );
-                        }
-
+                    if (user == null) {
                         auth.signOut();
-                    });
-            });
+                        return;
+                    }
+
+                    user.sendEmailVerification()
+                            .addOnCompleteListener(result -> {
+
+                                if (result.isSuccessful()) {
+
+                                    message("Verification email sent");
+
+                                } else {
+
+                                    message("Unable to send verification email");
+                                }
+
+                                auth.signOut();
+                            });
+                });
     }
+
+    // DASHBOARD
 
     private void showDashboard() {
 
@@ -354,38 +369,58 @@ public class MainActivity extends Activity {
 
         if (user != null) {
 
-            TextView welcome = new TextView(this);
-
-            welcome.setText(
-                "Welcome\n" + user.getEmail()
+            addText(
+                    "Welcome\n" + user.getEmail()
             );
-
-            welcome.setTextSize(18);
-            welcome.setGravity(Gravity.CENTER);
-            welcome.setPadding(0, 20, 0, 30);
-
-            layout.addView(welcome);
         }
 
-        TextView info = new TextView(this);
-
-        info.setText(
-            "Login Successful!\n\n" +
-            "Welcome to Masjid Fund App.\n\n" +
-            "Your account is authenticated with Firebase.\n\n" +
-            "Masjid registration, donations, expenses, " +
-            "committee management and financial reports " +
-            "will be added in the next development phase."
+        addText(
+                "Manage Mosque Donations, Expenses, Members and Reports"
         );
 
-        info.setTextSize(17);
-        info.setGravity(Gravity.CENTER);
+        addButton(
+                "Dashboard",
+                v -> showDashboard()
+        );
 
-        layout.addView(info);
+        addButton(
+                "Donations",
+                v -> showDonations()
+        );
 
-        addButton("Logout", v -> {
-            auth.signOut();
-            showLogin();
-        });
+        addButton(
+                "Expenses",
+                v -> showExpenses()
+        );
+
+        addButton(
+                "Members",
+                v -> showMembers()
+        );
+
+        addButton(
+                "Reports",
+                v -> showReports()
+        );
+
+        addButton(
+                "Logout",
+                v -> {
+                    auth.signOut();
+                    showLogin();
+                }
+        );
     }
-}
+
+    // DONATIONS SCREEN
+
+    private void showDonations() {
+
+        createScreen("DONATION MANAGEMENT");
+
+        addText(
+                "Record and manage donations received by the Masjid."
+        );
+
+        addButton(
+                "Add 
