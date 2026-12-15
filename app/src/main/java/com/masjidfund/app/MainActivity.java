@@ -423,4 +423,224 @@ public class MainActivity extends Activity {
         );
 
         addButton(
-                "Add 
+                "Add Donation",
+                v -> showAddDonation()
+        );
+
+        addButton(
+                "View Donations",
+                v -> message("Donation records will be available after database integration.")
+        );
+
+        addButton(
+                "Back to Dashboard",
+                v -> showDashboard()
+        );
+    }
+
+    private void showAddDonation() {
+
+        createScreen("ADD DONATION");
+
+        EditText donor = addInput(
+                "Donor Name",
+                InputType.TYPE_CLASS_TEXT
+        );
+
+        EditText amount = addInput(
+                "Donation Amount",
+                InputType.TYPE_CLASS_NUMBER |
+                InputType.TYPE_NUMBER_FLAG_DECIMAL
+        );
+
+        EditText purpose = addInput(
+                "Donation Purpose",
+                InputType.TYPE_CLASS_TEXT
+        );
+
+        addButton(
+                "Save Donation",
+                v -> {
+
+                    String name =
+                            donor.getText().toString().trim();
+
+                    String value =
+                            amount.getText().toString().trim();
+
+                    if (name.isEmpty() || value.isEmpty()) {
+
+                        message("Enter donor name and amount");
+                        return;
+                    }
+
+                    message(
+                            "Donation form validated. Database saving is not yet enabled."
+                    );
+                }
+        );
+
+        addButton(
+                "Back",
+                v -> showDonations()
+        );
+    }
+
+    // EXPENSES SCREEN
+
+    private void showExpenses() {
+
+        createScreen("EXPENSE MANAGEMENT");
+
+        addText(
+                "Record and manage Masjid expenses."
+        );
+
+        addButton(
+                "Add Expense",
+                v -> showAddExpense()
+        );
+
+        addButton(
+                "View Expenses",
+                v -> message("Expense records will be available after database integration.")
+        );
+
+        addButton(
+                "Back to Dashboard",
+                v -> showDashboard()
+        );
+    }
+
+    private void showAddExpense() {
+
+        createScreen("ADD EXPENSE");
+
+        EditText description = addInput(
+                "Expense Description",
+                InputType.TYPE_CLASS_TEXT
+        );
+
+        EditText amount = addInput(
+                "Expense Amount",
+                InputType.TYPE_CLASS_NUMBER |
+                InputType.TYPE_NUMBER_FLAG_DECIMAL
+        );
+
+        addButton(
+                "Save Expense",
+                v -> {
+
+                    if (description.getText().toString().trim().isEmpty()
+                            || amount.getText().toString().trim().isEmpty()) {
+
+                        message("Enter expense details");
+                        return;
+                    }
+
+                    message(
+                            "Expense form validated. Database saving is not yet enabled."
+                    );
+                }
+        );
+
+        addButton(
+                "Back",
+                v -> showExpenses()
+        );
+    }
+
+    // MEMBERS SCREEN
+
+    private void showMembers() {
+
+        createScreen("MEMBER MANAGEMENT");
+
+        addText(
+                "Manage Masjid committee members."
+        );
+
+        addButton(
+                "Add Member",
+                v -> showAddMember()
+        );
+
+        addButton(
+                "View Members",
+                v -> message("Member records will be available after database integration.")
+        );
+
+        addButton(
+                "Back to Dashboard",
+                v -> showDashboard()
+        );
+    }
+
+    private void showAddMember() {
+
+        createScreen("ADD MEMBER");
+
+        EditText name = addInput(
+                "Member Name",
+                InputType.TYPE_CLASS_TEXT
+        );
+
+        EditText designation = addInput(
+                "Designation",
+                InputType.TYPE_CLASS_TEXT
+        );
+
+        EditText phone = addInput(
+                "Mobile Number",
+                InputType.TYPE_CLASS_PHONE
+        );
+
+        addButton(
+                "Save Member",
+                v -> {
+
+                    if (name.getText().toString().trim().isEmpty()
+                            || designation.getText().toString().trim().isEmpty()) {
+
+                        message("Enter member name and designation");
+                        return;
+                    }
+
+                    message(
+                            "Member form validated. Database saving is not yet enabled."
+                    );
+                }
+        );
+
+        addButton(
+                "Back",
+                v -> showMembers()
+        );
+    }
+
+    // REPORTS SCREEN
+
+    private void showReports() {
+
+        createScreen("FINANCIAL REPORTS");
+
+        addText(
+                "Masjid Financial Summary\n\n" +
+                "Total Donations: Not available\n\n" +
+                "Total Expenses: Not available\n\n" +
+                "Available Balance: Not available\n\n" +
+                "Connect a database to generate financial reports."
+        );
+
+        addButton(
+                "Back to Dashboard",
+                v -> showDashboard()
+        );
+    }
+
+    @Override
+    public void onBackPressed() {
+
+        showDashboard();
+    }
+}
