@@ -8,1189 +8,310 @@ import android.graphics.drawable.GradientDrawable;
 import android.text.InputType;
 import android.view.Gravity;
 import android.view.View;
-import android.widget.Button;
-import android.widget.EditText;
-import android.widget.LinearLayout;
-import android.widget.ScrollView;
-import android.widget.TextView;
-import android.widget.Toast;
-
+import android.widget.*;
 import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.auth.FirebaseUser;
-import com.google.firebase.firestore.FirebaseFirestore;
-import com.google.firebase.firestore.FieldValue;
-import com.google.firebase.firestore.DocumentSnapshot;
-import com.google.firebase.firestore.QueryDocumentSnapshot;
-
+import com.google.firebase.firestore.*;
+import java.math.BigDecimal;
+import java.util.Locale;
 import java.util.HashMap;
 import java.util.Map;
-import java.util.ArrayList;
-import java.util.Locale;
-import java.math.BigDecimal;
+import java.text.SimpleDateFormat;
+import java.util.Date;
 
 public class MainActivity extends Activity {
-
     private FirebaseAuth auth;
     private FirebaseFirestore db;
-    private LinearLayout layout;
+    private LinearLayout root;
+    private EditText email, password;
+    private String page="login", masjidId="", masjidName="", currency="INR", role="";
+    private long monthlyMinor=0;
+    private static final int GREEN=Color.rgb(12,111,82), BLUE=Color.rgb(38,101,208),
+        PURPLE=Color.rgb(123,70,180), GOLD=Color.rgb(161,113,14),
+        ORANGE=Color.rgb(218,111,25), RED=Color.rgb(174,57,69);
 
-    private EditText emailInput;
-    private EditText passwordInput;
-
-    private String currentPage = "login";
-    private String selectedMasjidId = "";
-    private String selectedMasjidName = "";
-    private String selectedCurrency = "INR";
-
-    private static final int GREEN =
-        Color.rgb(15, 111, 83);
-    private static final int BLUE =
-        Color.rgb(38, 101, 208);
-    private static final int ORANGE =
-        Color.rgb(218, 111, 25);
-    private static final int PURPLE =
-        Color.rgb(123, 70, 180);
-    private static final int GOLD =
-        Color.rgb(161, 113, 14);
-    private static final int RED =
-        Color.rgb(174, 57, 69);
-    private static final int DARK_GREEN =
-        Color.rgb(7, 77, 60);
-    private static final int LIGHT_BG =
-        Color.rgb(244, 248, 247);
-
-    @Override
-    protected void onCreate(Bundle state) {
+    @Override public void onCreate(Bundle state) {
         super.onCreate(state);
-
-        getWindow().setStatusBarColor(DARK_GREEN);
-
-        auth = FirebaseAuth.getInstance();
-        db = FirebaseFirestore.getInstance();
-
-        FirebaseUser user = auth.getCurrentUser();
-
-        if (user == null) {
-            showLogin();
-        } else {
-            checkUser();
-        }
-    }
-
-    private void checkUser() {
-        FirebaseUser user = auth.getCurrentUser();
-
-        if (user == null) {
-            showLogin();
-            return;
-        }
-
-        user.reload().addOnCompleteListener(this, task -> {
-            FirebaseUser current = auth.getCurrentUser();
-
-            if (task.isSuccessful()
-                && current != null
-                && current.isEmailVerified()) {
-                showDashboard();
-            } else {
-                auth.signOut();
-                showLogin();
-            }
+        getWindow().setStatusBarColor(GREEN);
+        auth=FirebaseAuth.getInstance(); db=FirebaseFirestore.getInstance();
+        FirebaseUser u=auth.getCurrentUser();
+        if(u==null) loginScreen(); else u.reload().addOnCompleteListener(this,t->{
+            FirebaseUser current=auth.getCurrentUser();
+            if(t.isSuccessful() && current!=null && current.isEmailVerified()) dashboard();
+            else {auth.signOut();loginScreen();}
         });
     }
+    private GradientDrawable shape(int color) {
+        GradientDrawable d=new GradientDrawable(GradientDrawable.Orientation.TL_BR,
+            new int[]{lighter(color),color}); d.setCornerRadius(26); return d;
+    }
+    private int lighter(int c){return Color.rgb(Math.min(255,Color.red(c)+35),Math.min(255,Color.green(c)+35),Math.min(255,Color.blue(c)+35));}
+    private LinearLayout.LayoutParams margins(){LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-1,-2);p.setMargins(0,8,0,8);return p;}
+    private void screen(String id,String title,String subtitle){
+        page=id; ScrollView scroll=new ScrollView(this);scroll.setFillViewport(true);
+        scroll.setBackgroundColor(Color.rgb(244,248,247));
+        root=new LinearLayout(this);root.setOrientation(1);root.setPadding(24,28,24,38);
+        scroll.addView(root);setContentView(scroll);
+        TextView h=new TextView(this);h.setText(title);h.setTextSize(26);h.setTypeface(null,Typeface.BOLD);
+        h.setTextColor(Color.WHITE);h.setGravity(Gravity.CENTER);h.setPadding(15,30,15,30);
+        h.setBackground(shape(GREEN));h.setElevation(9);root.addView(h,margins());
+        text(subtitle);
+    }
+    private void text(String s){TextView t=new TextView(this);t.setText(s);t.setTextSize(16);t.setTextColor(Color.rgb(25,65,54));t.setPadding(10,12,10,12);root.addView(t,margins());}
+    private EditText field(String hint,int type){EditText e=new EditText(this);e.setHint(hint);e.setInputType(type);e.setSingleLine(true);
+        e.setTextSize(16);e.setPadding(18,17,18,17);GradientDrawable d=new GradientDrawable();d.setColor(Color.WHITE);d.setCornerRadius(18);e.setBackground(d);e.setElevation(4);root.addView(e,margins());return e;}
+    private void button(String s,int color,View.OnClickListener action){Button b=new Button(this);b.setText(s);b.setAllCaps(false);b.setTextSize(16);b.setTextColor(Color.WHITE);
+        b.setBackground(shape(color));b.setElevation(6);b.setMinimumHeight(60);b.setOnClickListener(action);root.addView(b,margins());}
+    private void message(String s){Toast.makeText(this,s,Toast.LENGTH_LONG).show();}
+    private String val(EditText e){return e.getText().toString().trim();}
+    private String err(Exception e){return e==null||e.getLocalizedMessage()==null?"Please retry":e.getLocalizedMessage();}
+    private String uid(){return auth.getUid()==null?"":auth.getUid();}
+    private boolean selected(){if(masjidId.isEmpty()){message("Select your Masjid first");chooseMasjid();return false;}return true;}
+    private boolean manager(){return role.equals("admin")||role.equals("treasurer");}
+    private String amount(long minor){return currency+" "+BigDecimal.valueOf(minor,2).toPlainString();}
+    private Long parseAmount(String s){try{BigDecimal a=new BigDecimal(s).setScale(2);if(a.signum()<=0||a.compareTo(new BigDecimal("999999999999.99"))>0)return null;return a.movePointRight(2).longValueExact();}catch(Exception e){return null;}}
+    private String month(){return new SimpleDateFormat("yyyy-MM",Locale.US).format(new Date());}
+    private void home(){button("Back to Dashboard",GREEN,v->dashboard());}
 
-    private GradientDrawable bg(int color, int radius) {
-        GradientDrawable d = new GradientDrawable();
-        d.setColor(color);
-        d.setCornerRadius(radius);
-        return d;
+    private void loginScreen(){
+        screen("login","🕌 MASJID FUND","Worldwide Masjid Management | Secure Email Login");
+        text("Assalamu Alaikum!");
+        email=field("Email address",InputType.TYPE_CLASS_TEXT|InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS);
+        password=field("Password",InputType.TYPE_CLASS_TEXT|InputType.TYPE_TEXT_VARIATION_PASSWORD);
+        button("Login",GREEN,v->{String e=val(email),p=password.getText().toString();if(e.isEmpty()||p.isEmpty()){message("Enter email and password");return;}
+            auth.signInWithEmailAndPassword(e,p).addOnCompleteListener(this,t->{if(!t.isSuccessful()){message(err(t.getException()));return;}
+                FirebaseUser u=auth.getCurrentUser();if(u==null){loginScreen();return;}
+                u.reload().addOnCompleteListener(this,r->{if(r.isSuccessful()&&u.isEmailVerified())dashboard();else{auth.signOut();message("Verify your email first");loginScreen();}});
+            });});
+        button("Create Account",BLUE,v->{String e=val(email),p=password.getText().toString();if(e.isEmpty()||p.length()<6){message("Enter email and password of at least 6 characters");return;}
+            auth.createUserWithEmailAndPassword(e,p).addOnCompleteListener(this,t->{if(!t.isSuccessful()){message(err(t.getException()));return;}
+                FirebaseUser u=auth.getCurrentUser();if(u!=null)u.sendEmailVerification().addOnCompleteListener(this,r->{message(r.isSuccessful()?"Verification email sent":err(r.getException()));auth.signOut();loginScreen();});
+            });});
+        button("Forgot Password",ORANGE,v->{String e=val(email);if(e.isEmpty()){message("Enter email");return;}auth.sendPasswordResetEmail(e).addOnCompleteListener(this,t->message(t.isSuccessful()?"Password reset email requested":err(t.getException())));});
+        button("Resend Verification Email",PURPLE,v->{String e=val(email),p=password.getText().toString();if(e.isEmpty()||p.isEmpty()){message("Enter email and password");return;}
+            auth.signInWithEmailAndPassword(e,p).addOnCompleteListener(this,t->{if(!t.isSuccessful()){message(err(t.getException()));return;}FirebaseUser u=auth.getCurrentUser();if(u!=null)u.sendEmailVerification().addOnCompleteListener(this,r->{message(r.isSuccessful()?"Verification email sent":err(r.getException()));auth.signOut();loginScreen();});});});
+        text("Mobile OTP is temporarily disabled while its crash is investigated.");
     }
 
-    private GradientDrawable gradient(int color) {
-        GradientDrawable d = new GradientDrawable(
-            GradientDrawable.Orientation.TL_BR,
-            new int[]{
-                lighten(color),
-                color
-            }
-        );
-        d.setCornerRadius(28);
-        return d;
+    private void dashboard(){
+        screen("dashboard","🕌 MASJID FUND","Luxury Colourful Management Dashboard");
+        FirebaseUser u=auth.getCurrentUser();text("Assalamu Alaikum!\n"+(u==null?"":u.getEmail()));
+        text("Your Firebase UID (share privately with your Masjid administrator to join):\n"+uid());
+        text(masjidId.isEmpty()?"No Masjid selected":"Selected: "+masjidName+" | "+currency+" | Role: "+role);
+        button("🕌 Register New Masjid",GREEN,v->registerMasjid());
+        button("🏛 Select / Join Masjid",BLUE,v->chooseMasjid());
+        button("👥 Members & Committee",PURPLE,v->members());
+        button("💵 Fixed Monthly Contribution",GOLD,v->monthlyScreen());
+        button("✅ Paid / Not Paid Register",GREEN,v->paymentRegister());
+        button("💰 Donations",BLUE,v->donations());
+        button("🧾 Other Collections & Expenses",ORANGE,v->otherTransactions());
+        button("📊 Financial Reports",RED,v->reports());
+        button("⚙️ Masjid Administration",PURPLE,v->administration());
+        button("Logout",Color.DKGRAY,v->{auth.signOut();masjidId="";role="";loginScreen();});
     }
 
-    private int lighten(int color) {
-        return Color.rgb(
-            Math.min(255, Color.red(color) + 45),
-            Math.min(255, Color.green(color) + 45),
-            Math.min(255, Color.blue(color) + 45)
-        );
+    private void registerMasjid(){
+        screen("register","🕌 REGISTER MASJID","The registering account becomes the administrator.");
+        EditText name=field("Masjid Name",1),country=field("Country",1),state=field("State / Province",1),city=field("City",1),address=field("Address",1),phone=field("Contact number",3),cur=field("Currency code: INR / USD / AED",1);
+        cur.setText("INR");
+        button("Save Masjid",GREEN,v->{String n=val(name),c=val(country),ct=val(city),cc=val(cur).toUpperCase(Locale.US);
+            if(n.isEmpty()||c.isEmpty()||ct.isEmpty()||!cc.matches("[A-Z]{3}")||n.length()>150||c.length()>100||ct.length()>100||val(state).length()>100||val(address).length()>500||val(phone).length()>30){message("Check Masjid details and currency");return;}
+            DocumentReference ref=db.collection("masjids").document();
+            Map<String,Object> m=new HashMap<>();m.put("name",n);m.put("country",c);m.put("state",val(state));m.put("city",ct);m.put("address",val(address));m.put("phone",val(phone));m.put("currency",cc);m.put("adminUid",uid());m.put("createdAt",FieldValue.serverTimestamp());
+            ref.set(m).addOnSuccessListener(x->{masjidId=ref.getId();masjidName=n;currency=cc;role="admin";monthlyMinor=0;message("Masjid registered. Save ID: "+masjidId);dashboard();}).addOnFailureListener(e->message(err(e)));
+        });home();
     }
 
-    private LinearLayout.LayoutParams lp() {
-        LinearLayout.LayoutParams p =
-            new LinearLayout.LayoutParams(-1, -2);
-        p.setMargins(0, 9, 0, 9);
-        return p;
+    private void chooseMasjid(){
+        screen("choose","🏛 SELECT MASJID","Administrators: select from your Masjids. Members: enter your Masjid ID.");
+        EditText id=field("Masjid ID",1);
+        button("Open Masjid by ID",BLUE,v->{String requested=val(id);if(requested.isEmpty()){message("Enter Masjid ID");return;}loadMasjid(requested);});
+        button("My Registered Masjids",GREEN,v->{db.collection("masjids").whereEqualTo("adminUid",uid()).get().addOnSuccessListener(q->{
+            screen("choose","🏛 MY MASJIDS","Select a Masjid");if(q.isEmpty())text("No Masjids registered by this account.");
+            for(QueryDocumentSnapshot d:q){String n=d.getString("name");button(n==null?d.getId():n,GREEN,w->loadMasjid(d.getId()));}home();
+        }).addOnFailureListener(e->message(err(e)));});home();
     }
-
-    private void startScreen(String page) {
-        currentPage = page;
-
-        ScrollView scroll = new ScrollView(this);
-        scroll.setFillViewport(true);
-        scroll.setBackgroundColor(LIGHT_BG);
-
-        layout = new LinearLayout(this);
-        layout.setOrientation(LinearLayout.VERTICAL);
-        layout.setPadding(24, 28, 24, 40);
-
-        scroll.addView(layout);
-        setContentView(scroll);
+    private void loadMasjid(String id){
+        db.collection("masjids").document(id).get().addOnSuccessListener(d->{if(!d.exists()){message("Masjid not found or access denied");return;}
+            String n=d.getString("name"),c=d.getString("currency"),owner=d.getString("adminUid");
+            if(uid().equals(owner)){selectMasjid(id,n,c,"admin");return;}
+            db.collection("masjids").document(id).collection("members").document(uid()).get().addOnSuccessListener(m->{
+                if(!m.exists()){message("Not enrolled. Give your Firebase UID to the Masjid administrator.");return;}
+                String r=m.getString("role");selectMasjid(id,n,c,"treasurer".equals(r)?"treasurer":"member");
+            }).addOnFailureListener(e->message(err(e)));
+        }).addOnFailureListener(e->message("Cannot open Masjid: "+err(e)));
     }
+    private void selectMasjid(String id,String n,String c,String r){masjidId=id;masjidName=n==null?"Masjid":n;currency=c==null?"INR":c;role=r;monthlyMinor=0;
+        db.collection("masjids").document(id).collection("settings").document("monthly").get().addOnSuccessListener(d->{Long v=d.getLong("amountMinor");monthlyMinor=v==null?0:v;dashboard();}).addOnFailureListener(e->dashboard());}
 
-    private void screen(
-        String page,
-        String title,
-        String subtitle
-    ) {
-        startScreen(page);
-
-        LinearLayout header = new LinearLayout(this);
-        header.setOrientation(LinearLayout.VERTICAL);
-        header.setGravity(Gravity.CENTER);
-        header.setPadding(18, 26, 18, 26);
-        header.setBackground(gradient(GREEN));
-        header.setElevation(9f);
-
-        TextView heading = new TextView(this);
-        heading.setText(title);
-        heading.setTextSize(25);
-        heading.setTextColor(Color.WHITE);
-        heading.setTypeface(null, Typeface.BOLD);
-        heading.setGravity(Gravity.CENTER);
-
-        header.addView(heading);
-        layout.addView(header, lp());
-
-        label(subtitle);
-    }
-
-    private void label(String text) {
-        TextView t = new TextView(this);
-        t.setText(text);
-        t.setTextSize(16);
-        t.setTextColor(DARK_GREEN);
-        t.setPadding(12, 14, 12, 14);
-        layout.addView(t, lp());
-    }
-
-    private void heading(String text) {
-        TextView t = new TextView(this);
-        t.setText(text);
-        t.setTextSize(20);
-        t.setTypeface(null, Typeface.BOLD);
-        t.setTextColor(DARK_GREEN);
-        t.setPadding(8, 18, 8, 10);
-        layout.addView(t, lp());
-    }
-
-    private EditText field(String hint, int type) {
-        EditText e = new EditText(this);
-        e.setHint(hint);
-        e.setInputType(type);
-        e.setSingleLine(true);
-        e.setTextSize(16);
-        e.setPadding(20, 18, 20, 18);
-        e.setBackground(bg(Color.WHITE, 20));
-        e.setElevation(4f);
-        layout.addView(e, lp());
-        return e;
-    }
-
-    private void button(
-        String text,
-        int color,
-        View.OnClickListener action
-    ) {
-        Button b = new Button(this);
-        b.setText(text);
-        b.setTextSize(16);
-        b.setAllCaps(false);
-        b.setTextColor(Color.WHITE);
-        b.setBackground(gradient(color));
-        b.setElevation(7f);
-        b.setMinimumHeight(60);
-        b.setOnClickListener(action);
-        layout.addView(b, lp());
-    }
-
-    private void toast(String message) {
-        Toast.makeText(
-            this,
-            message,
-            Toast.LENGTH_LONG
-        ).show();
-    }
-
-    private String val(EditText e) {
-        return e.getText().toString().trim();
-    }
-
-    private String error(Exception e) {
-        if (e == null || e.getLocalizedMessage() == null) {
-            return "Please try again";
+    private void members(){
+        if(!selected())return;
+        screen("members","👥 MASJID MEMBERS",masjidName+" | All registered members");
+        if("admin".equals(role)){
+            text("Ask the member to log in and copy their Firebase UID from the dashboard. Use that UID to enroll them.");
+            EditText memberUid=field("Member Firebase UID",1),name=field("Member full name",1),designation=field("Designation (e.g. Treasurer)",1);
+            button("Add General Member",PURPLE,v->addMember(val(memberUid),val(name),val(designation),"member"));
+            button("Assign Treasurer",GOLD,v->addMember(val(memberUid),val(name),val(designation),"treasurer"));
         }
-        return e.getLocalizedMessage();
+        button("View Member Directory",BLUE,v->memberDirectory());home();
     }
-
-    private void back() {
-        button(
-            "Back to Dashboard",
-            GREEN,
-            v -> showDashboard()
-        );
+    private void addMember(String id,String name,String designation,String r){
+        if(id.isEmpty()||id.length()>128||name.isEmpty()||name.length()>150||designation.length()>80||id.equals(uid())){message("Check member UID, name and designation");return;}
+        Map<String,Object> m=new HashMap<>();m.put("userId",id);m.put("name",name);m.put("designation",designation);m.put("role",r);m.put("joinedAt",FieldValue.serverTimestamp());
+        db.collection("masjids").document(masjidId).collection("members").document(id).set(m)
+            .addOnSuccessListener(x->{message("Member saved");members();}).addOnFailureListener(e->message(err(e)));
     }
+    private void memberDirectory(){if(!selected())return;screen("directory","👥 MEMBER DIRECTORY",masjidName);
+        db.collection("masjids").document(masjidId).collection("members").get().addOnSuccessListener(q->{
+            screen("directory","👥 MEMBER DIRECTORY","Total enrolled: "+q.size());
+            for(QueryDocumentSnapshot d:q){String n=d.getString("name"),des=d.getString("designation"),r=d.getString("role");
+                text((n==null?"Member":n)+" | "+(des==null?"":des)+" | "+(r==null?"member":r));}
+            home();
+        }).addOnFailureListener(e->message(err(e)));}
 
-    private boolean requireMasjid() {
-        if (selectedMasjidId.isEmpty()) {
-            toast("Please select a Masjid first");
-            showMasjidList();
-            return false;
-        }
-        return true;
-    }
-
-    private boolean validMoney(String text) {
-        try {
-            BigDecimal n = new BigDecimal(text);
-            return n.compareTo(BigDecimal.ZERO) > 0
-                && n.scale() <= 2
-                && n.compareTo(
-                    new BigDecimal("999999999999.99")
-                ) <= 0;
-        } catch (Exception e) {
-            return false;
-        }
-    }
-
-    private String money(double amount) {
-        return selectedCurrency + " " +
-            String.format(Locale.US, "%,.2f", amount);
-    }
-
-    private boolean signedIn() {
-        FirebaseUser user = auth.getCurrentUser();
-        return user != null && user.isEmailVerified();
-    }
-
-    // EMAIL LOGIN
-
-    private void showLogin() {
-        startScreen("login");
-
-        LinearLayout header = new LinearLayout(this);
-        header.setOrientation(LinearLayout.VERTICAL);
-        header.setGravity(Gravity.CENTER);
-        header.setPadding(20, 35, 20, 35);
-        header.setBackground(gradient(GREEN));
-        header.setElevation(12f);
-
-        TextView mosque = new TextView(this);
-        mosque.setText("🕌");
-        mosque.setTextSize(60);
-        mosque.setGravity(Gravity.CENTER);
-        header.addView(mosque);
-
-        TextView title = new TextView(this);
-        title.setText("MASJID FUND");
-        title.setTextSize(30);
-        title.setTypeface(null, Typeface.BOLD);
-        title.setTextColor(Color.WHITE);
-        title.setGravity(Gravity.CENTER);
-        header.addView(title);
-
-        TextView subtitle = new TextView(this);
-        subtitle.setText("WORLDWIDE MASJID MANAGEMENT");
-        subtitle.setTextSize(12);
-        subtitle.setTextColor(Color.rgb(255, 225, 140));
-        subtitle.setGravity(Gravity.CENTER);
-        header.addView(subtitle);
-
-        layout.addView(header, lp());
-
-        heading("Assalamu Alaikum!");
-        label("Secure Masjid Management Login");
-
-        emailInput = field(
-            "Email Address",
-            InputType.TYPE_CLASS_TEXT |
-            InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS
-        );
-
-        passwordInput = field(
-            "Password",
-            InputType.TYPE_CLASS_TEXT |
-            InputType.TYPE_TEXT_VARIATION_PASSWORD
-        );
-
-        button("🔐 Login", GREEN, v -> login());
-        button("Create Account", BLUE, v -> register());
-        button("Forgot Password", ORANGE,
-            v -> resetPassword());
-        button("Resend Verification Email", PURPLE,
-            v -> resendVerification());
-
-        label("Mobile OTP login temporarily unavailable.");
-    }
-
-    private void login() {
-        String email = val(emailInput);
-        String password = passwordInput.getText().toString();
-
-        if (email.isEmpty() || password.isEmpty()) {
-            toast("Enter email and password");
-            return;
-        }
-
-        auth.signInWithEmailAndPassword(email, password)
-            .addOnCompleteListener(this, task -> {
-                if (task.isSuccessful()) {
-                    checkUser();
-                } else {
-                    toast("Login failed: " +
-                        error(task.getException()));
-                }
+    private void monthlyScreen(){if(!selected())return;
+        screen("monthly","💵 MONTHLY CONTRIBUTION",masjidName);
+        text("Current fixed amount: "+(monthlyMinor==0?"Not set":amount(monthlyMinor)));
+        if(manager()){
+            EditText a=field("New fixed amount (e.g. 500.00)",InputType.TYPE_CLASS_NUMBER|InputType.TYPE_NUMBER_FLAG_DECIMAL);
+            button("Set Monthly Amount",GOLD,v->{Long x=parseAmount(val(a));if(x==null){message("Enter valid positive amount, maximum 2 decimals");return;}
+                Map<String,Object> m=new HashMap<>();m.put("amountMinor",x);m.put("updatedBy",uid());m.put("updatedAt",FieldValue.serverTimestamp());
+                db.collection("masjids").document(masjidId).collection("settings").document("monthly").set(m)
+                    .addOnSuccessListener(z->{monthlyMinor=x;message("Amount updated. Existing payment records remain unchanged.");monthlyScreen();})
+                    .addOnFailureListener(e->message(err(e)));
             });
-    }
-
-    private void register() {
-        String email = val(emailInput);
-        String password = passwordInput.getText().toString();
-
-        if (email.isEmpty() || password.length() < 6) {
-            toast("Enter email and password of at least 6 characters");
-            return;
         }
-
-        auth.createUserWithEmailAndPassword(email, password)
-            .addOnCompleteListener(this, task -> {
-                if (!task.isSuccessful()) {
-                    toast(error(task.getException()));
-                    return;
-                }
-
-                FirebaseUser user = auth.getCurrentUser();
-
-                if (user == null) {
-                    toast("Registration failed");
-                    return;
-                }
-
-                user.sendEmailVerification()
-                    .addOnCompleteListener(this, result -> {
-                        toast(result.isSuccessful()
-                            ? "Verification email sent"
-                            : "Please request verification again");
-                        auth.signOut();
-                        showLogin();
-                    });
-            });
+        text("Changes affect new payment confirmations. Previously recorded amounts are preserved.");
+        button("View Paid / Not Paid Register",BLUE,v->paymentRegister());home();
     }
 
-    private void resetPassword() {
-        String email = val(emailInput);
-
-        if (email.isEmpty()) {
-            toast("Enter email address");
-            return;
-        }
-
-        auth.sendPasswordResetEmail(email)
-            .addOnCompleteListener(this, task ->
-                toast(task.isSuccessful()
-                    ? "Password reset email requested"
-                    : error(task.getException()))
-            );
+    private void paymentRegister(){if(!selected())return;
+        screen("payments","✅ PAID / NOT PAID",masjidName+" | "+currency);
+        EditText period=field("Month (YYYY-MM)",1);period.setText(month());
+        button("View Monthly Register",BLUE,v->{String m=val(period);if(!m.matches("[0-9]{4}-(0[1-9]|1[0-2])")){message("Use YYYY-MM");return;}showPayments(m);});home();
     }
-
-    private void resendVerification() {
-        String email = val(emailInput);
-        String password = passwordInput.getText().toString();
-
-        if (email.isEmpty() || password.isEmpty()) {
-            toast("Enter email and password");
-            return;
-        }
-
-        auth.signInWithEmailAndPassword(email, password)
-            .addOnCompleteListener(this, task -> {
-                if (!task.isSuccessful()) {
-                    toast(error(task.getException()));
-                    return;
-                }
-
-                FirebaseUser user = auth.getCurrentUser();
-
-                if (user == null) {
-                    auth.signOut();
-                    return;
-                }
-
-                user.sendEmailVerification()
-                    .addOnCompleteListener(this, result -> {
-                        toast(result.isSuccessful()
-                            ? "Verification email sent"
-                            : error(result.getException()));
-                        auth.signOut();
-                        showLogin();
-                    });
-            });
-    }
-
-    // COLOURFUL DASHBOARD
-
-    private void showDashboard() {
-        startScreen("dashboard");
-
-        LinearLayout header = new LinearLayout(this);
-        header.setOrientation(LinearLayout.VERTICAL);
-        header.setGravity(Gravity.CENTER);
-        header.setPadding(18, 28, 18, 28);
-        header.setBackground(gradient(GREEN));
-        header.setElevation(12f);
-
-        TextView icon = new TextView(this);
-        icon.setText("🕌");
-        icon.setTextSize(50);
-        icon.setGravity(Gravity.CENTER);
-        header.addView(icon);
-
-        TextView title = new TextView(this);
-        title.setText("MASJID FUND");
-        title.setTextSize(28);
-        title.setTypeface(null, Typeface.BOLD);
-        title.setTextColor(Color.WHITE);
-        title.setGravity(Gravity.CENTER);
-        header.addView(title);
-
-        TextView sub = new TextView(this);
-        sub.setText("Worldwide Masjid Management");
-        sub.setTextSize(14);
-        sub.setTextColor(Color.WHITE);
-        sub.setGravity(Gravity.CENTER);
-        header.addView(sub);
-
-        layout.addView(header, lp());
-
-        FirebaseUser user = auth.getCurrentUser();
-
-        label("Assalamu Alaikum!\n" +
-            (user != null ? user.getEmail() : ""));
-
-        if (selectedMasjidId.isEmpty()) {
-            label("No Masjid selected");
-        } else {
-            label("Selected Masjid: " +
-                selectedMasjidName + "\nCurrency: " +
-                selectedCurrency);
-        }
-
-        heading("MANAGEMENT DASHBOARD");
-
-        LinearLayout r1 = row();
-        LinearLayout r2 = row();
-        LinearLayout r3 = row();
-        LinearLayout r4 = row();
-
-        card(r1, "🕌", "Register\nMasjid", GREEN,
-            v -> showMasjidRegistration());
-
-        card(r1, "🏛", "My\nMasjids", BLUE,
-            v -> showMasjidList());
-
-        card(r2, "👥", "Members &\nCommittee", PURPLE,
-            v -> showMembers());
-
-        card(r2, "💰", "Donations", GOLD,
-            v -> showTransactionForm("donations"));
-
-        card(r3, "📅", "Monthly\nContributions", GREEN,
-            v -> showTransactionForm("contributions"));
-
-        card(r3, "🕌", "Friday\nCollections", BLUE,
-            v -> showTransactionForm("friday_collections"));
-
-        card(r4, "🧾", "Expenses", ORANGE,
-            v -> showTransactionForm("expenses"));
-
-        card(r4, "📊", "Reports", RED,
-            v -> showReports());
-
-        layout.addView(r1);
-        layout.addView(r2);
-        layout.addView(r3);
-        layout.addView(r4);
-
-        button("Administration", PURPLE,
-            v -> showAdministration());
-
-        button("Logout", Color.DKGRAY, v -> {
-            auth.signOut();
-            selectedMasjidId = "";
-            selectedMasjidName = "";
-            showLogin();
-        });
-    }
-
-    private LinearLayout row() {
-        LinearLayout r = new LinearLayout(this);
-        r.setOrientation(LinearLayout.HORIZONTAL);
-        return r;
-    }
-
-    private void card(
-        LinearLayout row,
-        String icon,
-        String title,
-        int color,
-        View.OnClickListener action
-    ) {
-        LinearLayout box = new LinearLayout(this);
-        box.setOrientation(LinearLayout.VERTICAL);
-        box.setGravity(Gravity.CENTER);
-        box.setPadding(8, 20, 8, 20);
-        box.setMinimumHeight(155);
-        box.setBackground(gradient(color));
-        box.setElevation(10f);
-
-        LinearLayout.LayoutParams p =
-            new LinearLayout.LayoutParams(0, -2, 1f);
-        p.setMargins(6, 10, 6, 10);
-
-        TextView i = new TextView(this);
-        i.setText(icon);
-        i.setTextSize(34);
-        i.setGravity(Gravity.CENTER);
-        box.addView(i);
-
-        TextView t = new TextView(this);
-        t.setText(title);
-        t.setTextSize(15);
-        t.setTypeface(null, Typeface.BOLD);
-        t.setTextColor(Color.WHITE);
-        t.setGravity(Gravity.CENTER);
-        t.setPadding(4, 12, 4, 0);
-        box.addView(t);
-
-        box.setClickable(true);
-        box.setFocusable(true);
-        box.setContentDescription(title.replace("\n", " "));
-        box.setOnClickListener(action);
-
-        row.addView(box, p);
-    }
-
-    // MASJID REGISTRATION
-
-    private void showMasjidRegistration() {
-        screen(
-            "registration",
-            "🕌 REGISTER MASJID",
-            "Create a permanent Masjid record"
-        );
-
-        EditText name = field("Masjid Name",
-            InputType.TYPE_CLASS_TEXT);
-        EditText country = field("Country",
-            InputType.TYPE_CLASS_TEXT);
-        EditText state = field("State / Province",
-            InputType.TYPE_CLASS_TEXT);
-        EditText city = field("City",
-            InputType.TYPE_CLASS_TEXT);
-        EditText address = field("Full Address",
-            InputType.TYPE_CLASS_TEXT);
-        EditText phone = field("Contact Number",
-            InputType.TYPE_CLASS_PHONE);
-        EditText currency = field(
-            "ISO Currency Code, e.g. INR, USD, AED",
-            InputType.TYPE_CLASS_TEXT
-        );
-
-        currency.setText("INR");
-
-        button("Register Masjid", GREEN, v -> {
-            FirebaseUser user = auth.getCurrentUser();
-
-            if (user == null || !signedIn()) {
-                toast("Verified email login required");
-                return;
-            }
-
-            String n = val(name);
-            String c = val(country);
-            String s = val(state);
-            String cityValue = val(city);
-            String a = val(address);
-            String p = val(phone);
-            String cur = val(currency)
-                .toUpperCase(Locale.US);
-
-            if (n.isEmpty() || c.isEmpty()
-                || cityValue.isEmpty()
-                || n.length() > 150
-                || c.length() > 100
-                || s.length() > 100
-                || cityValue.length() > 100
-                || a.length() > 500
-                || p.length() > 30
-                || !cur.matches("[A-Z]{3}")) {
-                toast("Check required details and currency code");
-                return;
-            }
-
-            Map<String, Object> data = new HashMap<>();
-            data.put("name", n);
-            data.put("country", c);
-            data.put("state", s);
-            data.put("city", cityValue);
-            data.put("address", a);
-            data.put("phone", p);
-            data.put("currency", cur);
-            data.put("adminUid", user.getUid());
-            data.put("createdAt", FieldValue.serverTimestamp());
-
-            db.collection("masjids")
-                .add(data)
-                .addOnSuccessListener(ref -> {
-                    selectedMasjidId = ref.getId();
-                    selectedMasjidName = n;
-                    selectedCurrency = cur;
-
-                    screen(
-                        "success",
-                        "REGISTRATION SUCCESSFUL",
-                        "Your Masjid has been saved"
-                    );
-
-                    label("Masjid: " + n);
-                    label("Unique Masjid ID:\n" +
-                        selectedMasjidId);
-                    label("Save this ID for reference.");
-                    back();
-                })
-                .addOnFailureListener(e ->
-                    toast("Registration failed: " + error(e))
-                );
-        });
-
-        back();
-    }
-
-    // SELECT REGISTERED MASJID
-
-    private void showMasjidList() {
-        screen(
-            "masjidList",
-            "🏛 MY MASJIDS",
-            "Select the Masjid you want to manage"
-        );
-
-        FirebaseUser user = auth.getCurrentUser();
-
-        if (user == null) {
-            showLogin();
-            return;
-        }
-
-        label("Loading registered Masjids...");
-
-        db.collection("masjids")
-            .whereEqualTo("adminUid", user.getUid())
-            .get()
-            .addOnSuccessListener(snapshot -> {
-                screen(
-                    "masjidList",
-                    "🏛 MY MASJIDS",
-                    "Select your Masjid"
-                );
-
-                if (snapshot.isEmpty()) {
-                    label("No registered Masjid found.");
-                }
-
-                for (QueryDocumentSnapshot doc : snapshot) {
-                    String id = doc.getId();
-                    String name = doc.getString("name");
-                    String currency = doc.getString("currency");
-
-                    if (name == null) name = "Masjid";
-                    if (currency == null) currency = "INR";
-
-                    final String selectedName = name;
-                    final String selectedCode = currency;
-
-                    button(
-                        "🕌 " + name,
-                        GREEN,
-                        v -> {
-                            selectedMasjidId = id;
-                            selectedMasjidName = selectedName;
-                            selectedCurrency = selectedCode;
-                            showDashboard();
-                        }
-                    );
-                }
-
-                back();
-            })
-            .addOnFailureListener(e -> {
-                toast("Unable to load Masjids: " + error(e));
-            });
-    }
-
-    // MEMBER REGISTRATION
-
-    private void showMembers() {
-        if (!requireMasjid()) return;
-
-        screen(
-            "members",
-            "👥 MASJID PEOPLE",
-            selectedMasjidName
-        );
-
-        heading("Register Member");
-
-        EditText name = field(
-            "Full Name",
-            InputType.TYPE_CLASS_TEXT
-        );
-
-        EditText role = field(
-            "Designation / Role",
-            InputType.TYPE_CLASS_TEXT
-        );
-
-        EditText phone = field(
-            "Mobile Number",
-            InputType.TYPE_CLASS_PHONE
-        );
-
-        EditText email = field(
-            "Email Address (optional)",
-            InputType.TYPE_CLASS_TEXT |
-            InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS
-        );
-
-        label(
-            "Examples: President, Vice-President, " +
-            "General Secretary, Treasurer, " +
-            "Committee Member, General Member"
-        );
-
-        button("Save Member", PURPLE, v -> {
-            String n = val(name);
-            String r = val(role);
-            String p = val(phone);
-            String e = val(email);
-
-            if (n.isEmpty() || r.isEmpty()
-                || n.length() > 150
-                || r.length() > 80
-                || p.length() > 30
-                || e.length() > 254) {
-                toast("Check member name and designation");
-                return;
-            }
-
-            Map<String, Object> data = new HashMap<>();
-            data.put("name", n);
-            data.put("role", r);
-            data.put("phone", p);
-            data.put("email", e);
-            data.put("createdAt", FieldValue.serverTimestamp());
-            data.put("createdBy", auth.getUid());
-
-            db.collection("masjids")
-                .document(selectedMasjidId)
-                .collection("members")
-                .add(data)
-                .addOnSuccessListener(ref -> {
-                    toast("Member saved successfully");
-                    showMembers();
-                })
-                .addOnFailureListener(err ->
-                    toast("Save failed: " + error(err))
-                );
-        });
-
-        button("View All Members", BLUE,
-            v -> showMemberReport());
-
-        back();
-    }
-
-    // PEOPLE REPORT
-
-    private void showMemberReport() {
-        if (!requireMasjid()) return;
-
-        screen(
-            "peopleReport",
-            "👥 PEOPLE REPORT",
-            selectedMasjidName
-        );
-
-        label("Loading members...");
-
-        db.collection("masjids")
-            .document(selectedMasjidId)
-            .collection("members")
-            .get()
-            .addOnSuccessListener(snapshot -> {
-                screen(
-                    "peopleReport",
-                    "👥 PEOPLE REPORT",
-                    selectedMasjidName
-                );
-
-                label("Total Members: " + snapshot.size());
-
-                if (snapshot.isEmpty()) {
-                    label("No members registered.");
-                }
-
-                int number = 1;
-
-                for (QueryDocumentSnapshot doc : snapshot) {
-                    String name = doc.getString("name");
-                    String role = doc.getString("role");
-                    String phone = doc.getString("phone");
-
-                    label(
-                        number++ + ". " +
-                        (name == null ? "" : name) +
-                        "\nDesignation: " +
-                        (role == null ? "" : role) +
-                        "\nPhone: " +
-                        (phone == null ? "" : phone)
-                    );
-                }
-
-                back();
-            })
-            .addOnFailureListener(e ->
-                toast("Unable to load members: " + error(e))
-            );
-    }
-
-    // FINANCIAL ENTRY
-
-    private void showTransactionForm(String category) {
-        if (!requireMasjid()) return;
-
-        String title;
-
-        switch (category) {
-            case "donations":
-                title = "DONATIONS";
-                break;
-            case "contributions":
-                title = "MONTHLY CONTRIBUTIONS";
-                break;
-            case "friday_collections":
-                title = "FRIDAY COLLECTIONS";
-                break;
-            default:
-                title = "EXPENSES";
-        }
-
-        screen(
-            "transaction",
-            "💰 " + title,
-            selectedMasjidName + " | " + selectedCurrency
-        );
-
-        EditText description = field(
-            "Name / Description",
-            InputType.TYPE_CLASS_TEXT
-        );
-
-        EditText amount = field(
-            "Amount (" + selectedCurrency + ")",
-            InputType.TYPE_CLASS_NUMBER |
-            InputType.TYPE_NUMBER_FLAG_DECIMAL
-        );
-
-        EditText reference = field(
-            "Reference / Month / Purpose (optional)",
-            InputType.TYPE_CLASS_TEXT
-        );
-
-        label(
-            "All saved transactions will appear " +
-            "in the financial report."
-        );
-
-        button("Save Transaction", GREEN, v -> {
-            String desc = val(description);
-            String amountText = val(amount);
-            String ref = val(reference);
-
-            if (desc.isEmpty() || desc.length() > 200
-                || ref.length() > 200
-                || !validMoney(amountText)) {
-                toast("Enter valid description and amount");
-                return;
-            }
-
-            BigDecimal value = new BigDecimal(amountText);
-            long amountMinor = value.movePointRight(2)
-                .longValueExact();
-
-            Map<String, Object> data = new HashMap<>();
-
-            data.put("description", desc);
-            data.put("amountMinor", amountMinor);
-            data.put("reference", ref);
-            data.put("currency", selectedCurrency);
-            data.put("createdBy", auth.getUid());
-            data.put(
-                "createdAt",
-                FieldValue.serverTimestamp()
-            );
-
-            db.collection("masjids")
-                .document(selectedMasjidId)
-                .collection(category)
-                .add(data)
-                .addOnSuccessListener(doc -> {
-                    toast("Transaction saved successfully");
-                    showTransactionForm(category);
-                })
-                .addOnFailureListener(e ->
-                    toast("Save failed: " + error(e))
-                );
-        });
-
-        back();
-    }
-
-    // FINANCIAL REPORTS
-
-    private void showReports() {
-        if (!requireMasjid()) return;
-
-        screen(
-            "reports",
-            "📊 FINANCIAL REPORT",
-            selectedMasjidName
-        );
-
-        label("Loading actual financial records...");
-
-        String[] categories = {
-            "donations",
-            "contributions",
-            "friday_collections",
-            "expenses"
-        };
-
-        long[] totals = new long[4];
-        int[] counts = new int[4];
-        int[] completed = {0};
-        boolean[] failed = {false};
-
-        for (int i = 0; i < categories.length; i++) {
-            final int index = i;
-
-            db.collection("masjids")
-                .document(selectedMasjidId)
-                .collection(categories[index])
-                .get()
-                .addOnSuccessListener(snapshot -> {
-                    long sum = 0;
-                    int count = 0;
-
-                    for (QueryDocumentSnapshot doc : snapshot) {
-                        Long amount = doc.getLong("amountMinor");
-
-                        if (amount != null) {
-                            try {
-                                sum = Math.addExact(sum, amount);
-                                count++;
-                            } catch (ArithmeticException ex) {
-                                failed[0] = true;
-                            }
-                        }
+    private void showPayments(String period){if(!selected())return;
+        screen("payments","📅 "+period,masjidName+" | Paid / Not Paid");
+        text("Loading member payments...");
+        db.collection("masjids").document(masjidId).collection("members").get().addOnSuccessListener(members->{
+            db.collection("masjids").document(masjidId).collection("payments").whereEqualTo("month",period).get().addOnSuccessListener(payments->{
+                Map<String,DocumentSnapshot> paid=new HashMap<>();
+                for(QueryDocumentSnapshot p:payments) {String member=p.getString("memberUid");if(member!=null)paid.put(member,p);}
+                screen("payments","📅 "+period,masjidName+" | "+members.size()+" enrolled members");
+                int yes=0,no=0;
+                for(QueryDocumentSnapshot member:members){String memberUid=member.getId(),name=member.getString("name");if(name==null)name="Member";
+                    final String displayName=name;
+                    DocumentSnapshot p=paid.get(memberUid);boolean isPaid=p!=null&&"paid".equals(p.getString("status"));
+                    if(isPaid)yes++;else no++;
+                    Long paidAmount=p==null?null:p.getLong("amountMinor");
+                    text(name+"\n"+(isPaid?"✅ PAID | "+amount(paidAmount==null?0:paidAmount):"❌ NOT PAID"));
+                    if(manager()){
+                        if(!isPaid)button("Mark Paid: "+displayName,GREEN,v->updatePayment(period,memberUid,displayName,true));
+                        else button("Mark Not Paid: "+displayName,RED,v->updatePayment(period,memberUid,displayName,false));
                     }
+                }
+                text("Paid members: "+yes+" | Not paid: "+no);
+                text("The administrator's own account is not included unless enrolled as a member.");
+                home();
+            }).addOnFailureListener(e->message("Payments unavailable: "+err(e)));
+        }).addOnFailureListener(e->message("Members unavailable: "+err(e)));
+    }
+    private void updatePayment(String period,String memberUid,String name,boolean markPaid){
+        if(!manager())return;
+        if(markPaid&&monthlyMinor<=0){message("Set the fixed monthly amount first");return;}
+        new android.app.AlertDialog.Builder(this)
+            .setTitle(markPaid?"Confirm payment received":"Confirm payment reversal")
+            .setMessage(name+" | "+period+(markPaid?" | "+amount(monthlyMinor):" | Set to Not Paid")+"\nOnly confirm actual receipts. Changes are not yet audit-logged.")
+            .setNegativeButton("Cancel",null)
+            .setPositiveButton("Confirm",(dialog,which)->{
+                String key=period+"_"+memberUid;
+                DocumentReference ref=db.collection("masjids").document(masjidId).collection("payments").document(key);
+                db.runTransaction(tx->{DocumentSnapshot old=tx.get(ref);
+                    Map<String,Object> data=new HashMap<>();data.put("memberUid",memberUid);data.put("month",period);
+                    data.put("status",markPaid?"paid":"unpaid");
+                    Long oldAmount=old.getLong("amountMinor");
+                    data.put("amountMinor",markPaid?(old.exists()&&"paid".equals(old.getString("status"))&&oldAmount!=null?oldAmount:monthlyMinor):0L);
+                    data.put("updatedBy",uid());data.put("updatedAt",FieldValue.serverTimestamp());
+                    tx.set(ref,data);return null;
+                }).addOnSuccessListener(x->showPayments(period)).addOnFailureListener(e->message("Payment update failed: "+err(e)));
+            }).show();
+    }
 
-                    totals[index] = sum;
-                    counts[index] = count;
-                    completed[0]++;
+    private void donations(){if(!selected())return;
+        screen("donations","💰 DONATIONS",masjidName+" | Member-visible records");
+        if(manager()){
+            EditText donor=field("Donor name (or Anonymous)",1),amount=field("Amount",InputType.TYPE_CLASS_NUMBER|InputType.TYPE_NUMBER_FLAG_DECIMAL),purpose=field("Purpose",1);
+            button("Save Donation",GREEN,v->{Long minor=parseAmount(val(amount));String n=val(donor),p=val(purpose);
+                if(minor==null||n.isEmpty()||n.length()>150||p.length()>200){message("Check donor, amount and purpose");return;}
+                Map<String,Object> data=new HashMap<>();data.put("description",n);data.put("reference",p);data.put("amountMinor",minor);
+                data.put("currency",currency);data.put("createdBy",uid());data.put("createdAt",FieldValue.serverTimestamp());
+                db.collection("masjids").document(masjidId).collection("donations").add(data)
+                    .addOnSuccessListener(x->{message("Donation saved");donations();}).addOnFailureListener(e->message(err(e)));
+            });
+        }
+        button("View Donations",BLUE,v->donationList());home();
+    }
+    private void donationList(){if(!selected())return;screen("donationList","💰 DONATION REGISTER",masjidName);
+        db.collection("masjids").document(masjidId).collection("donations").get().addOnSuccessListener(q->{
+            screen("donationList","💰 DONATION REGISTER",masjidName);long total=0;
+            for(QueryDocumentSnapshot d:q){Long a=d.getLong("amountMinor");if(a==null)continue;
+                try{total=Math.addExact(total,a);}catch(ArithmeticException ex){message("Total too large");return;}
+                String n=d.getString("description");text((n==null?"Donor":n)+" | "+amount(a));}
+            text("Total donations: "+amount(total));home();
+        }).addOnFailureListener(e->message(err(e)));}
 
-                    if (completed[0] == 4) {
-                        renderFinancialReport(
-                            totals,
-                            counts,
-                            failed[0]
-                        );
-                    }
-                })
-                .addOnFailureListener(e -> {
-                    failed[0] = true;
-                    completed[0]++;
+    private void otherTransactions(){if(!selected())return;
+        screen("other","🧾 OTHER FINANCES",masjidName);
+        button("Friday Collections",BLUE,v->transactionForm("friday_collections"));
+        button("Other Expenses",ORANGE,v->transactionForm("expenses"));
+        button("Legacy Monthly Contributions",PURPLE,v->transactionForm("contributions"));
+        text("Legacy monthly entries are shown separately from the new Paid/Not Paid register. Avoid entering the same payment twice.");home();
+    }
+    private void transactionForm(String category){if(!selected())return;
+        screen("transaction",category.replace('_',' ').toUpperCase(Locale.US),masjidName);
+        if(!manager()){text("Only administrators and treasurers can record transactions.");home();return;}
+        EditText desc=field("Description",1),amt=field("Amount",InputType.TYPE_CLASS_NUMBER|InputType.TYPE_NUMBER_FLAG_DECIMAL),ref=field("Reference",1);
+        button("Save",GREEN,v->{Long a=parseAmount(val(amt));if(a==null||val(desc).isEmpty()||val(desc).length()>200||val(ref).length()>200){message("Check description and amount");return;}
+            Map<String,Object> d=new HashMap<>();d.put("description",val(desc));d.put("amountMinor",a);d.put("reference",val(ref));d.put("currency",currency);d.put("createdBy",uid());d.put("createdAt",FieldValue.serverTimestamp());
+            db.collection("masjids").document(masjidId).collection(category).add(d).addOnSuccessListener(x->{message("Saved");otherTransactions();}).addOnFailureListener(e->message(err(e)));
+        });home();
+    }
 
-                    if (completed[0] == 4) {
-                        renderFinancialReport(
-                            totals,
-                            counts,
-                            true
-                        );
-                    }
-                });
+    private void reports(){if(!selected())return;
+        screen("reports","📊 FINANCIAL REPORT",masjidName);
+        text("Loading saved financial records...");
+        String[] collections={"donations","contributions","friday_collections","expenses","payments"};
+        long[] sums=new long[5];int[] done={0};boolean[] failed={false};
+        for(int i=0;i<5;i++){final int k=i;
+            db.collection("masjids").document(masjidId).collection(collections[i]).get()
+                .addOnSuccessListener(q->{long s=0;for(QueryDocumentSnapshot d:q){
+                    if(k==4&&!"paid".equals(d.getString("status")))continue;
+                    Long a=d.getLong("amountMinor");if(a!=null)try{s=Math.addExact(s,a);}catch(ArithmeticException ex){failed[0]=true;}
+                }sums[k]=s;done[0]++;if(done[0]==5)renderReport(sums,failed[0]);})
+                .addOnFailureListener(e->{failed[0]=true;done[0]++;if(done[0]==5)renderReport(sums,true);});
         }
     }
-
-    private String minorMoney(long minor) {
-        return selectedCurrency + " " +
-            BigDecimal.valueOf(minor, 2)
-                .toPlainString();
+    private void renderReport(long[] s,boolean failed){screen("reports","📊 FINANCIAL REPORT",masjidName);
+        if(failed){text("Unable to calculate all totals. Check permissions and retry.");home();return;}
+        try{long income=Math.addExact(Math.addExact(Math.addExact(s[0],s[1]),s[2]),s[4]);long balance=Math.subtractExact(income,s[3]);
+            text("Donations: "+amount(s[0]));text("Legacy monthly contributions: "+amount(s[1]));
+            text("Friday collections: "+amount(s[2]));text("Confirmed new monthly payments: "+amount(s[4]));
+            text("TOTAL INCOME: "+amount(income));text("EXPENSES: "+amount(s[3]));text("AVAILABLE BALANCE: "+amount(balance));
+            text("Totals cover all saved periods. Do not duplicate new monthly payments in legacy contributions. Opening balances are excluded.");
+        }catch(ArithmeticException ex){text("Total exceeds supported range.");}home();
     }
 
-    private void renderFinancialReport(
-        long[] totals,
-        int[] counts,
-        boolean failed
-    ) {
-        screen(
-            "reports",
-            "📊 FINANCIAL REPORT",
-            selectedMasjidName
-        );
-
-        if (failed) {
-            label(
-                "Some records could not be loaded. " +
-                "Totals are unavailable. Please retry."
-            );
-            button("Retry Report", BLUE,
-                v -> showReports());
-            back();
-            return;
+    private void administration(){if(!selected())return;
+        screen("admin","⚙️ ADMINISTRATION",masjidName);
+        text("Masjid ID: "+masjidId+"\nYour role: "+role+"\nCurrency: "+currency);
+        if("admin".equals(role)){
+            EditText name=field("New Masjid name",1);
+            button("Change Masjid Name",GREEN,v->{String n=val(name);if(n.isEmpty()||n.length()>150){message("Enter a name of up to 150 characters");return;}
+                db.collection("masjids").document(masjidId).update("name",n).addOnSuccessListener(x->{masjidName=n;message("Name updated");administration();}).addOnFailureListener(e->message(err(e)));
+            });
+            text("To assign Treasurer: Members & Committee > enter their Firebase UID > Assign Treasurer.");
         }
-
-        try {
-            long income = Math.addExact(
-                Math.addExact(totals[0], totals[1]),
-                totals[2]
-            );
-
-            long balance = Math.subtractExact(
-                income,
-                totals[3]
-            );
-
-            heading("INCOME");
-
-            label(
-                "Donations: " + minorMoney(totals[0]) +
-                "\nRecords: " + counts[0]
-            );
-
-            label(
-                "Monthly Contributions: " +
-                minorMoney(totals[1]) +
-                "\nRecords: " + counts[1]
-            );
-
-            label(
-                "Friday Collections: " +
-                minorMoney(totals[2]) +
-                "\nRecords: " + counts[2]
-            );
-
-            heading("TOTAL INCOME");
-            label(minorMoney(income));
-
-            heading("TOTAL EXPENSES");
-            label(minorMoney(totals[3]));
-
-            heading("AVAILABLE BALANCE");
-            label(minorMoney(balance));
-
-            label(
-                "Balance is calculated from saved " +
-                "income and expense transactions. " +
-                "Opening balances are not included."
-            );
-
-        } catch (ArithmeticException e) {
-            label("Financial total exceeds supported range.");
-        }
-
-        button(
-            "View All Masjid People",
-            PURPLE,
-            v -> showMemberReport()
-        );
-
-        back();
+        button("Monthly Contribution Settings",GOLD,v->monthlyScreen());home();
     }
-
-    // ADMINISTRATION
-
-    private void showAdministration() {
-        if (!requireMasjid()) return;
-
-        screen(
-            "administration",
-            "⚙️ ADMINISTRATION",
-            selectedMasjidName
-        );
-
-        FirebaseUser user = auth.getCurrentUser();
-
-        label(
-            "Masjid ID:\n" + selectedMasjidId
-        );
-
-        label(
-            "Administrator:\n" +
-            (user == null ? "" : user.getEmail())
-        );
-
-        label(
-            "Currency: " + selectedCurrency
-        );
-
-        label(
-            "This version restricts Masjid data " +
-            "management to its registering administrator."
-        );
-
-        label(
-            "Committee roles are recorded as member " +
-            "details. Additional login permissions " +
-            "for committee members are not enabled yet."
-        );
-
-        button(
-            "Change Selected Masjid",
-            BLUE,
-            v -> showMasjidList()
-        );
-
-        back();
-    }
-
-    @Override
-    public void onBackPressed() {
-        if ("login".equals(currentPage)
-            || "dashboard".equals(currentPage)) {
-            super.onBackPressed();
-        } else {
-            showDashboard();
-        }
-    }
+    @Override public void onBackPressed(){if(page.equals("login")||page.equals("dashboard"))super.onBackPressed();else dashboard();}
 }
