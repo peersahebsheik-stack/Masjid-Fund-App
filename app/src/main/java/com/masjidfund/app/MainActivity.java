@@ -833,11 +833,27 @@ public class MainActivity extends Activity {
                 resendToken
             );
         }
+try {
 
-        PhoneAuthProvider.verifyPhoneNumber(
-            builder.build()
-        );
-    }
+    PhoneAuthProvider.verifyPhoneNumber(
+        builder.build()
+    );
+
+} catch (Exception e) {
+
+    otpSending = false;
+
+    android.util.Log.e(
+        "MASJID_OTP",
+        "Phone verification failed",
+        e
+    );
+
+    toast(
+        "OTP Error: " +
+        errorMessage(e)
+    );
+}
 
     // VERIFY OTP
 
