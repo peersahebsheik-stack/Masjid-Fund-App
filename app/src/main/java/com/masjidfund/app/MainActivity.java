@@ -5,7 +5,9 @@ import android.os.Bundle;
 import android.graphics.Color;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
+import android.text.InputFilter;
 import android.text.InputType;
+import android.util.Log;
 import android.view.Gravity;
 import android.view.View;
 import android.widget.Button;
@@ -21,6 +23,7 @@ import com.google.firebase.auth.FirebaseUser;
 import com.google.firebase.auth.PhoneAuthCredential;
 import com.google.firebase.auth.PhoneAuthOptions;
 import com.google.firebase.auth.PhoneAuthProvider;
+import com.google.firebase.auth.UserInfo;
 import com.google.firebase.firestore.FirebaseFirestore;
 import com.google.firebase.firestore.FieldValue;
 
@@ -29,6 +32,8 @@ import java.util.Map;
 import java.util.concurrent.TimeUnit;
 
 public class MainActivity extends Activity {
+
+    private static final String TAG = "MASJID_OTP";
 
     private FirebaseAuth auth;
     private FirebaseFirestore db;
@@ -41,10 +46,11 @@ public class MainActivity extends Activity {
     private EditText otpInput;
 
     private String verificationId;
+    private String pendingPhone = "";
+
     private PhoneAuthProvider.ForceResendingToken resendToken;
 
     private String currentPage = "login";
-    private String pendingPhone = "";
 
     private boolean otpSending = false;
     private boolean otpVerifying = false;
@@ -91,7 +97,7 @@ public class MainActivity extends Activity {
         }
     }
 
-    // CHECK EMAIL OR PHONE AUTHENTICATION
+    // CHECK AUTHENTICATED USER
 
     private void checkCurrentUser() {
 
@@ -110,16 +116,22 @@ public class MainActivity extends Activity {
                     auth.getCurrentUser();
 
                 if (!task.isSuccessful() || current == null) {
+
                     auth.signOut();
                     showLogin();
                     return;
                 }
 
                 if (isAllowedUser(current)) {
+
                     showDashboard();
+
                 } else {
+
                     auth.signOut();
+
                     toast("Please verify your email first");
+
                     showLogin();
                 }
             }
@@ -136,11 +148,11 @@ public class MainActivity extends Activity {
             return true;
         }
 
-        for (com.google.firebase.auth.UserInfo info :
-                user.getProviderData()) {
+        for (UserInfo info : user.getProviderData()) {
 
             if (PhoneAuthProvider.PROVIDER_ID.equals(
                     info.getProviderId())) {
+
                 return true;
             }
         }
@@ -148,7 +160,7 @@ public class MainActivity extends Activity {
         return false;
     }
 
-    // COMMON DESIGN
+    // COMMON BACKGROUND
 
     private GradientDrawable background(
         int color,
@@ -174,6 +186,8 @@ public class MainActivity extends Activity {
         return p;
     }
 
+    // COMMON SCREEN
+
     private void screen(
         String page,
         String title,
@@ -182,25 +196,38 @@ public class MainActivity extends Activity {
 
         currentPage = page;
 
-        ScrollView scroll = new ScrollView(this);
+        ScrollView scroll =
+            new ScrollView(this);
+
         scroll.setFillViewport(true);
         scroll.setBackgroundColor(LIGHT_BG);
 
         layout = new LinearLayout(this);
-        layout.setOrientation(LinearLayout.VERTICAL);
+
+        layout.setOrientation(
+            LinearLayout.VERTICAL
+        );
+
         layout.setPadding(28, 32, 28, 45);
 
         scroll.addView(layout);
+
         setContentView(scroll);
 
-        TextView heading = new TextView(this);
+        TextView heading =
+            new TextView(this);
+
         heading.setText(title);
         heading.setTextSize(27);
         heading.setTypeface(null, Typeface.BOLD);
         heading.setTextColor(Color.WHITE);
         heading.setGravity(Gravity.CENTER);
+
         heading.setPadding(18, 30, 18, 30);
-        heading.setBackground(background(GREEN, 24));
+
+        heading.setBackground(
+            background(GREEN, 24)
+        );
 
         layout.addView(heading, params());
 
@@ -209,7 +236,9 @@ public class MainActivity extends Activity {
 
     private void label(String text) {
 
-        TextView view = new TextView(this);
+        TextView view =
+            new TextView(this);
+
         view.setText(text);
         view.setTextSize(16);
 
@@ -227,12 +256,14 @@ public class MainActivity extends Activity {
         int type
     ) {
 
-        EditText input = new EditText(this);
+        EditText input =
+            new EditText(this);
 
         input.setHint(hint);
         input.setInputType(type);
         input.setSingleLine(true);
         input.setTextSize(16);
+
         input.setPadding(20, 18, 20, 18);
 
         input.setBackground(
@@ -269,6 +300,8 @@ public class MainActivity extends Activity {
         layout.addView(b, params());
     }
 
+    // LUXURY BUTTON
+
     private void luxuryButton(
         String text,
         int color,
@@ -296,6 +329,7 @@ public class MainActivity extends Activity {
         b.setBackground(bg);
         b.setElevation(9f);
         b.setMinimumHeight(65);
+
         b.setPadding(12, 15, 12, 15);
         b.setOnClickListener(listener);
 
@@ -322,6 +356,7 @@ public class MainActivity extends Activity {
 
         if (error == null ||
             error.getLocalizedMessage() == null) {
+
             return "Please try again";
         }
 
@@ -354,20 +389,32 @@ public class MainActivity extends Activity {
 
         currentPage = "login";
 
-        ScrollView scroll = new ScrollView(this);
+        ScrollView scroll =
+            new ScrollView(this);
+
         scroll.setFillViewport(true);
         scroll.setBackgroundColor(LIGHT_BG);
 
         layout = new LinearLayout(this);
-        layout.setOrientation(LinearLayout.VERTICAL);
+
+        layout.setOrientation(
+            LinearLayout.VERTICAL
+        );
+
         layout.setPadding(26, 35, 26, 35);
 
         scroll.addView(layout);
         setContentView(scroll);
 
-        LinearLayout header = new LinearLayout(this);
-        header.setOrientation(LinearLayout.VERTICAL);
+        LinearLayout header =
+            new LinearLayout(this);
+
+        header.setOrientation(
+            LinearLayout.VERTICAL
+        );
+
         header.setGravity(Gravity.CENTER);
+
         header.setPadding(20, 35, 20, 35);
 
         GradientDrawable headerBg =
@@ -385,14 +432,18 @@ public class MainActivity extends Activity {
         header.setBackground(headerBg);
         header.setElevation(14f);
 
-        TextView mosque = new TextView(this);
+        TextView mosque =
+            new TextView(this);
+
         mosque.setText("🕌");
         mosque.setTextSize(65);
         mosque.setGravity(Gravity.CENTER);
 
         header.addView(mosque);
 
-        TextView title = new TextView(this);
+        TextView title =
+            new TextView(this);
+
         title.setText("MASJID FUND");
         title.setTextSize(30);
         title.setTypeface(null, Typeface.BOLD);
@@ -401,7 +452,8 @@ public class MainActivity extends Activity {
 
         header.addView(title);
 
-        TextView subtitle = new TextView(this);
+        TextView subtitle =
+            new TextView(this);
 
         subtitle.setText(
             "WORLDWIDE MASJID MANAGEMENT"
@@ -420,7 +472,8 @@ public class MainActivity extends Activity {
 
         layout.addView(header, params());
 
-        TextView welcome = new TextView(this);
+        TextView welcome =
+            new TextView(this);
 
         welcome.setText("Assalamu Alaikum!");
         welcome.setTextSize(24);
@@ -518,7 +571,7 @@ public class MainActivity extends Activity {
         );
     }
 
-    // REGISTER EMAIL ACCOUNT
+    // EMAIL REGISTRATION
 
     private void register() {
 
@@ -558,6 +611,7 @@ public class MainActivity extends Activity {
                     auth.getCurrentUser();
 
                 if (user == null) {
+
                     toast("Registration error");
                     return;
                 }
@@ -588,6 +642,7 @@ public class MainActivity extends Activity {
         String email = value(emailInput);
 
         if (email.isEmpty()) {
+
             toast("Enter email address");
             return;
         }
@@ -631,6 +686,7 @@ public class MainActivity extends Activity {
             task -> {
 
                 if (!task.isSuccessful()) {
+
                     toast("Authentication failed");
                     return;
                 }
@@ -639,6 +695,7 @@ public class MainActivity extends Activity {
                     auth.getCurrentUser();
 
                 if (user == null) {
+
                     auth.signOut();
                     return;
                 }
@@ -662,18 +719,18 @@ public class MainActivity extends Activity {
         );
     }
 
-    // MOBILE PHONE LOGIN SCREEN
+    // MOBILE OTP LOGIN SCREEN
 
     private void showPhoneLogin() {
 
         screen(
             "phone",
-            "📱 MOBILE OTP LOGIN",
-            "Login using your mobile number"
+            "MOBILE OTP LOGIN",
+            "Secure Firebase Phone Authentication"
         );
 
         label(
-            "Enter your mobile number with country code."
+            "Enter mobile number with country code."
         );
 
         label(
@@ -686,13 +743,9 @@ public class MainActivity extends Activity {
         );
 
         luxuryButton(
-            "📲 Send OTP",
+            "Send OTP",
             BLUE,
             v -> sendOtp(false)
-        );
-
-        label(
-            "You will receive a six-digit verification code."
         );
 
         otpInput = field(
@@ -701,13 +754,13 @@ public class MainActivity extends Activity {
         );
 
         otpInput.setFilters(
-            new android.text.InputFilter[]{
-                new android.text.InputFilter.LengthFilter(6)
+            new InputFilter[]{
+                new InputFilter.LengthFilter(6)
             }
         );
 
         luxuryButton(
-            "✅ Verify OTP & Login",
+            "Verify OTP & Login",
             GREEN,
             v -> verifyOtp()
         );
@@ -725,23 +778,29 @@ public class MainActivity extends Activity {
         );
     }
 
-    // SEND MOBILE OTP
+    // SEND OTP WITH ERROR HANDLING
 
     private void sendOtp(boolean resend) {
 
         if (otpSending) {
+
             toast("Please wait");
             return;
         }
 
         String phone = value(phoneInput);
 
-        phone = phone.replaceAll("[\\s()-]", "");
+        phone = phone.replaceAll(
+            "[\\s()-]",
+            ""
+        );
 
-        if (!phone.matches("\\+[1-9][0-9]{7,14}")) {
+        if (!phone.matches(
+                "\\+[1-9][0-9]{7,14}"
+            )) {
 
             toast(
-                "Enter a valid number with country code"
+                "Enter a valid mobile number with country code"
             );
 
             return;
@@ -759,6 +818,7 @@ public class MainActivity extends Activity {
         }
 
         if (!phone.equals(pendingPhone)) {
+
             verificationId = null;
             resendToken = null;
         }
@@ -768,106 +828,130 @@ public class MainActivity extends Activity {
 
         toast("Requesting OTP...");
 
-        PhoneAuthOptions.Builder builder =
-            PhoneAuthOptions.newBuilder(auth)
-                .setPhoneNumber(phone)
-                .setTimeout(
-                    60L,
-                    TimeUnit.SECONDS
-                )
-                .setActivity(this)
-                .setCallbacks(
-                    new PhoneAuthProvider
-                        .OnVerificationStateChangedCallbacks() {
+        Log.d(
+            TAG,
+            "Starting phone verification"
+        );
 
-                        @Override
-                        public void onVerificationCompleted(
-                            PhoneAuthCredential credential
-                        ) {
+        try {
 
-                            otpSending = false;
+            PhoneAuthOptions.Builder builder =
+                PhoneAuthOptions.newBuilder(auth)
+                    .setPhoneNumber(phone)
+                    .setTimeout(
+                        60L,
+                        TimeUnit.SECONDS
+                    )
+                    .setActivity(this)
+                    .setCallbacks(
+                        new PhoneAuthProvider
+                            .OnVerificationStateChangedCallbacks() {
 
-                            toast(
-                                "Phone verification completed"
-                            );
+                            @Override
+                            public void onVerificationCompleted(
+                                PhoneAuthCredential credential
+                            ) {
 
-                            signInWithPhoneCredential(
-                                credential
-                            );
+                                otpSending = false;
+
+                                Log.d(
+                                    TAG,
+                                    "Phone verification completed"
+                                );
+
+                                toast(
+                                    "Phone verification completed"
+                                );
+
+                                signInWithPhoneCredential(
+                                    credential
+                                );
+                            }
+
+                            @Override
+                            public void onVerificationFailed(
+                                FirebaseException e
+                            ) {
+
+                                otpSending = false;
+
+                                Log.e(
+                                    TAG,
+                                    "Phone verification failed",
+                                    e
+                                );
+
+                                toast(
+                                    "OTP failed: " +
+                                    errorMessage(e)
+                                );
+                            }
+
+                            @Override
+                            public void onCodeSent(
+                                String id,
+                                PhoneAuthProvider
+                                    .ForceResendingToken token
+                            ) {
+
+                                otpSending = false;
+
+                                verificationId = id;
+                                resendToken = token;
+
+                                Log.d(
+                                    TAG,
+                                    "OTP verification code requested"
+                                );
+
+                                toast(
+                                    "OTP requested successfully"
+                                );
+                            }
                         }
+                    );
 
-                        @Override
-                        public void onVerificationFailed(
-                            FirebaseException e
-                        ) {
+            if (resend && resendToken != null) {
 
-                            otpSending = false;
-
-                            toast(
-                                "OTP failed: " +
-                                errorMessage(e)
-                            );
-                        }
-
-                        @Override
-                        public void onCodeSent(
-                            String id,
-                            PhoneAuthProvider
-                                .ForceResendingToken token
-                        ) {
-
-                            otpSending = false;
-
-                            verificationId = id;
-                            resendToken = token;
-
-                            toast(
-                                "OTP requested successfully"
-                            );
-                        }
-                    }
+                builder.setForceResendingToken(
+                    resendToken
                 );
+            }
 
-        if (resend && resendToken != null) {
-            builder.setForceResendingToken(
-                resendToken
+            PhoneAuthProvider.verifyPhoneNumber(
+                builder.build()
+            );
+
+        } catch (Exception e) {
+
+            otpSending = false;
+
+            Log.e(
+                TAG,
+                "Phone verification exception",
+                e
+            );
+
+            toast(
+                "OTP Error: " +
+                errorMessage(e)
             );
         }
-try {
+    }
 
-    PhoneAuthProvider.verifyPhoneNumber(
-        builder.build()
-    );
-
-} catch (Exception e) {
-
-    otpSending = false;
-
-    android.util.Log.e(
-        "MASJID_OTP",
-        "Phone verification failed",
-        e
-    );
-
-    toast(
-        "OTP Error: " +
-        errorMessage(e)
-    );
-}
-
-    // VERIFY OTP
+    // VERIFY SIX-DIGIT OTP
 
     private void verifyOtp() {
 
         if (otpVerifying) {
+
             toast("Verification in progress");
             return;
         }
 
         String code = value(otpInput);
 
-        if (code.length() != 6 ||
-            !code.matches("[0-9]{6}")) {
+        if (!code.matches("[0-9]{6}")) {
 
             toast("Enter valid six-digit OTP");
             return;
@@ -879,15 +963,31 @@ try {
             return;
         }
 
-        PhoneAuthCredential credential =
-            PhoneAuthProvider.getCredential(
-                verificationId,
-                code
+        try {
+
+            PhoneAuthCredential credential =
+                PhoneAuthProvider.getCredential(
+                    verificationId,
+                    code
+                );
+
+            signInWithPhoneCredential(
+                credential
             );
 
-        signInWithPhoneCredential(
-            credential
-        );
+        } catch (Exception e) {
+
+            Log.e(
+                TAG,
+                "OTP credential error",
+                e
+            );
+
+            toast(
+                "Verification error: " +
+                errorMessage(e)
+            );
+        }
     }
 
     // FIREBASE PHONE SIGN IN
@@ -902,52 +1002,76 @@ try {
 
         otpVerifying = true;
 
-        auth.signInWithCredential(credential)
-            .addOnCompleteListener(
-                this,
-                task -> {
+        try {
 
-                    otpVerifying = false;
+            auth.signInWithCredential(credential)
+                .addOnCompleteListener(
+                    this,
+                    task -> {
 
-                    if (task.isSuccessful()) {
+                        otpVerifying = false;
 
-                        FirebaseUser user =
-                            auth.getCurrentUser();
+                        if (task.isSuccessful()) {
 
-                        if (user != null &&
-                            isAllowedUser(user)) {
+                            FirebaseUser user =
+                                auth.getCurrentUser();
 
-                            verificationId = null;
-                            resendToken = null;
+                            if (user != null &&
+                                isAllowedUser(user)) {
 
-                            toast(
-                                "Mobile login successful"
-                            );
+                                verificationId = null;
+                                resendToken = null;
 
-                            showDashboard();
+                                toast(
+                                    "Mobile login successful"
+                                );
+
+                                showDashboard();
+
+                            } else {
+
+                                auth.signOut();
+
+                                toast(
+                                    "Phone authentication not verified"
+                                );
+
+                                showPhoneLogin();
+                            }
 
                         } else {
 
-                            auth.signOut();
-
-                            toast(
-                                "Phone authentication not verified"
+                            Log.e(
+                                TAG,
+                                "Phone sign-in failed",
+                                task.getException()
                             );
 
-                            showPhoneLogin();
+                            toast(
+                                "OTP verification failed: " +
+                                errorMessage(
+                                    task.getException()
+                                )
+                            );
                         }
-
-                    } else {
-
-                        toast(
-                            "OTP verification failed: " +
-                            errorMessage(
-                                task.getException()
-                            )
-                        );
                     }
-                }
+                );
+
+        } catch (Exception e) {
+
+            otpVerifying = false;
+
+            Log.e(
+                TAG,
+                "Phone sign-in exception",
+                e
             );
+
+            toast(
+                "Login error: " +
+                errorMessage(e)
+            );
+        }
     }
 
     // LUXURY COLOURFUL DASHBOARD
@@ -956,12 +1080,18 @@ try {
 
         currentPage = "dashboard";
 
-        ScrollView scroll = new ScrollView(this);
+        ScrollView scroll =
+            new ScrollView(this);
+
         scroll.setFillViewport(true);
         scroll.setBackgroundColor(LIGHT_BG);
 
         layout = new LinearLayout(this);
-        layout.setOrientation(LinearLayout.VERTICAL);
+
+        layout.setOrientation(
+            LinearLayout.VERTICAL
+        );
+
         layout.setPadding(22, 28, 22, 35);
 
         scroll.addView(layout);
@@ -970,7 +1100,10 @@ try {
         LinearLayout header =
             new LinearLayout(this);
 
-        header.setOrientation(LinearLayout.VERTICAL);
+        header.setOrientation(
+            LinearLayout.VERTICAL
+        );
+
         header.setGravity(Gravity.CENTER);
         header.setPadding(20, 32, 20, 32);
 
@@ -989,7 +1122,8 @@ try {
         header.setBackground(headerBg);
         header.setElevation(14f);
 
-        TextView mosque = new TextView(this);
+        TextView mosque =
+            new TextView(this);
 
         mosque.setText("🕌");
         mosque.setTextSize(48);
@@ -997,7 +1131,8 @@ try {
 
         header.addView(mosque);
 
-        TextView title = new TextView(this);
+        TextView title =
+            new TextView(this);
 
         title.setText("MASJID FUND");
         title.setTextSize(29);
@@ -1007,7 +1142,8 @@ try {
 
         header.addView(title);
 
-        TextView subtitle = new TextView(this);
+        TextView subtitle =
+            new TextView(this);
 
         subtitle.setText(
             "WORLDWIDE MASJID MANAGEMENT"
@@ -1033,13 +1169,17 @@ try {
         if (user != null) {
 
             if (user.getEmail() != null) {
+
                 identity = user.getEmail();
+
             } else if (user.getPhoneNumber() != null) {
+
                 identity = user.getPhoneNumber();
             }
         }
 
-        TextView welcome = new TextView(this);
+        TextView welcome =
+            new TextView(this);
 
         welcome.setText(
             "Assalamu Alaikum!\n" + identity
@@ -1351,7 +1491,7 @@ try {
         back();
     }
 
-    // FIRESTORE MASJID SAVING
+    // SAVE MASJID TO FIRESTORE
 
     private void saveMasjid(
         FirebaseUser user,
@@ -1549,7 +1689,7 @@ try {
         }
     }
 
-    // MEMBERS
+    // MEMBERS AND COMMITTEE
 
     private void showMembers() {
 
@@ -1687,6 +1827,7 @@ try {
         }
 
         if ("phone".equals(currentPage)) {
+
             showLogin();
             return;
         }
