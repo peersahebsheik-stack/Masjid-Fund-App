@@ -27,7 +27,6 @@ public class MainActivity extends Activity {
 
     private FirebaseAuth auth;
     private FirebaseFirestore db;
-
     private LinearLayout layout;
     private EditText emailInput;
     private EditText passwordInput;
@@ -35,32 +34,36 @@ public class MainActivity extends Activity {
     private String currentPage = "login";
 
     private static final int GREEN =
-            Color.rgb(15, 111, 83);
+        Color.rgb(15, 111, 83);
 
     private static final int BLUE =
-            Color.rgb(38, 101, 208);
+        Color.rgb(38, 101, 208);
 
     private static final int ORANGE =
-            Color.rgb(218, 111, 25);
+        Color.rgb(218, 111, 25);
 
     private static final int PURPLE =
-            Color.rgb(123, 70, 180);
+        Color.rgb(123, 70, 180);
 
     private static final int GOLD =
-            Color.rgb(161, 113, 14);
+        Color.rgb(161, 113, 14);
 
     private static final int RED =
-            Color.rgb(174, 57, 69);
+        Color.rgb(174, 57, 69);
+
+    private static final int DARK_GREEN =
+        Color.rgb(7, 77, 60);
+
+    private static final int LIGHT_BG =
+        Color.rgb(244, 248, 247);
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
-
         super.onCreate(savedInstanceState);
 
-        getWindow().setStatusBarColor(GREEN);
+        getWindow().setStatusBarColor(DARK_GREEN);
 
         auth = FirebaseAuth.getInstance();
-
         db = FirebaseFirestore.getInstance();
 
         FirebaseUser user = auth.getCurrentUser();
@@ -71,35 +74,33 @@ public class MainActivity extends Activity {
         }
 
         user.reload().addOnCompleteListener(
-                this,
-                task -> {
+            this,
+            task -> {
+                FirebaseUser current =
+                    auth.getCurrentUser();
 
-                    FirebaseUser current =
-                            auth.getCurrentUser();
+                if (task.isSuccessful()
+                    && current != null
+                    && current.isEmailVerified()) {
 
-                    if (task.isSuccessful()
-                            && current != null
-                            && current.isEmailVerified()) {
+                    showDashboard();
 
-                        showDashboard();
-
-                    } else {
-
-                        auth.signOut();
-                        showLogin();
-                    }
+                } else {
+                    auth.signOut();
+                    showLogin();
                 }
+            }
         );
     }
 
-    // COLOURFUL SCREEN DESIGN
+    // BACKGROUND DESIGN
 
     private GradientDrawable background(
-            int color,
-            int radius) {
-
+        int color,
+        int radius
+    ) {
         GradientDrawable shape =
-                new GradientDrawable();
+            new GradientDrawable();
 
         shape.setColor(color);
         shape.setCornerRadius(radius);
@@ -110,40 +111,40 @@ public class MainActivity extends Activity {
     private LinearLayout.LayoutParams params() {
 
         LinearLayout.LayoutParams p =
-                new LinearLayout.LayoutParams(
-                        -1,
-                        -2
-                );
+            new LinearLayout.LayoutParams(
+                -1,
+                -2
+            );
 
         p.setMargins(0, 8, 0, 8);
 
         return p;
     }
 
+    // COMMON SCREEN
+
     private void screen(
-            String page,
-            String title,
-            String subtitle) {
+        String page,
+        String title,
+        String subtitle
+    ) {
 
         currentPage = page;
 
         ScrollView scroll =
-                new ScrollView(this);
+            new ScrollView(this);
 
         scroll.setFillViewport(true);
-
-        scroll.setBackgroundColor(
-                Color.rgb(244, 248, 250)
-        );
+        scroll.setBackgroundColor(LIGHT_BG);
 
         layout = new LinearLayout(this);
 
         layout.setOrientation(
-                LinearLayout.VERTICAL
+            LinearLayout.VERTICAL
         );
 
         layout.setPadding(
-                28, 32, 28, 45
+            28, 32, 28, 45
         );
 
         scroll.addView(layout);
@@ -151,31 +152,30 @@ public class MainActivity extends Activity {
         setContentView(scroll);
 
         TextView heading =
-                new TextView(this);
+            new TextView(this);
 
         heading.setText(title);
         heading.setTextSize(27);
 
         heading.setTypeface(
-                null,
-                Typeface.BOLD
+            null,
+            Typeface.BOLD
         );
 
         heading.setTextColor(Color.WHITE);
-
         heading.setGravity(Gravity.CENTER);
 
         heading.setPadding(
-                18, 30, 18, 30
+            18, 30, 18, 30
         );
 
         heading.setBackground(
-                background(GREEN, 24)
+            background(GREEN, 24)
         );
 
         layout.addView(
-                heading,
-                params()
+            heading,
+            params()
         );
 
         label(subtitle);
@@ -184,106 +184,103 @@ public class MainActivity extends Activity {
     private void label(String text) {
 
         TextView view =
-                new TextView(this);
+            new TextView(this);
 
         view.setText(text);
         view.setTextSize(16);
 
         view.setTextColor(
-                Color.rgb(45, 55, 65)
+            Color.rgb(45, 55, 65)
         );
 
         view.setPadding(
-                10, 15, 10, 15
+            10, 15, 10, 15
         );
 
         layout.addView(
-                view,
-                params()
+            view,
+            params()
         );
     }
 
     private EditText field(
-            String hint,
-            int type) {
+        String hint,
+        int type
+    ) {
 
         EditText input =
-                new EditText(this);
+            new EditText(this);
 
         input.setHint(hint);
         input.setInputType(type);
         input.setSingleLine(true);
-
         input.setTextSize(16);
 
         input.setPadding(
-                20, 18, 20, 18
+            20, 18, 20, 18
         );
 
         input.setBackground(
-                background(
-                        Color.WHITE,
-                        18
-                )
+            background(Color.WHITE, 18)
         );
 
         layout.addView(
-                input,
-                params()
+            input,
+            params()
         );
 
         return input;
     }
 
     private void button(
-            String text,
-            int color,
-            View.OnClickListener listener) {
+        String text,
+        int color,
+        View.OnClickListener listener
+    ) {
 
         Button b = new Button(this);
 
         b.setText(text);
         b.setTextSize(16);
         b.setAllCaps(false);
-
         b.setTextColor(Color.WHITE);
 
         b.setBackground(
-                background(color, 20)
+            background(color, 20)
         );
 
         b.setPadding(
-                12, 18, 12, 18
+            12, 18, 12, 18
         );
 
         b.setOnClickListener(listener);
 
         layout.addView(
-                b,
-                params()
+            b,
+            params()
         );
     }
 
     private void toast(String text) {
 
         Toast.makeText(
-                this,
-                text,
-                Toast.LENGTH_LONG
+            this,
+            text,
+            Toast.LENGTH_LONG
         ).show();
     }
 
     private String value(EditText input) {
 
         return input.getText()
-                .toString()
-                .trim();
+            .toString()
+            .trim();
     }
 
     private String errorMessage(Exception error) {
 
         if (error == null ||
-                error.getLocalizedMessage() == null) {
+            error.getLocalizedMessage() == null) {
 
             return "Please try again";
         }
@@ -296,45 +293,45 @@ public class MainActivity extends Activity {
     private void showLogin() {
 
         screen(
-                "login",
-                "MASJID FUND APP",
-                "Secure Worldwide Mosque Management"
+            "login",
+            "MASJID FUND APP",
+            "Secure Worldwide Mosque Management"
         );
 
         emailInput = field(
-                "Email Address",
-                InputType.TYPE_CLASS_TEXT |
-                InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS
+            "Email Address",
+            InputType.TYPE_CLASS_TEXT |
+            InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS
         );
 
         passwordInput = field(
-                "Password",
-                InputType.TYPE_CLASS_TEXT |
-                InputType.TYPE_TEXT_VARIATION_PASSWORD
+            "Password",
+            InputType.TYPE_CLASS_TEXT |
+            InputType.TYPE_TEXT_VARIATION_PASSWORD
         );
 
         button(
-                "Login",
-                GREEN,
-                v -> login()
+            "Login",
+            GREEN,
+            v -> login()
         );
 
         button(
-                "Create New Account",
-                BLUE,
-                v -> register()
+            "Create New Account",
+            BLUE,
+            v -> register()
         );
 
         button(
-                "Forgot Password",
-                ORANGE,
-                v -> resetPassword()
+            "Forgot Password",
+            ORANGE,
+            v -> resetPassword()
         );
 
         button(
-                "Resend Verification Email",
-                PURPLE,
-                v -> resendVerification()
+            "Resend Verification Email",
+            PURPLE,
+            v -> resendVerification()
         );
     }
 
@@ -345,63 +342,64 @@ public class MainActivity extends Activity {
         String email = value(emailInput);
 
         String password =
-                passwordInput.getText().toString();
+            passwordInput.getText().toString();
 
         if (email.isEmpty() ||
-                password.isEmpty()) {
+            password.isEmpty()) {
 
             toast("Enter email and password");
             return;
         }
 
         auth.signInWithEmailAndPassword(
-                email,
-                password
+            email,
+            password
         ).addOnCompleteListener(
-                this,
-                task -> {
+            this,
+            task -> {
 
-                    if (!task.isSuccessful()) {
+                if (!task.isSuccessful()) {
 
-                        toast(
-                                "Login failed: " +
-                                errorMessage(
-                                        task.getException()
-                                )
-                        );
-
-                        return;
-                    }
-
-                    FirebaseUser user =
-                            auth.getCurrentUser();
-
-                    if (user == null) {
-
-                        toast("User not found");
-                        return;
-                    }
-
-                    user.reload().addOnCompleteListener(
-                            this,
-                            reloadTask -> {
-
-                                if (reloadTask.isSuccessful()
-                                        && user.isEmailVerified()) {
-
-                                    showDashboard();
-
-                                } else {
-
-                                    auth.signOut();
-
-                                    toast(
-                                            "Please verify your email first"
-                                    );
-                                }
-                            }
+                    toast(
+                        "Login failed: " +
+                        errorMessage(
+                            task.getException()
+                        )
                     );
+
+                    return;
                 }
+
+                FirebaseUser user =
+                    auth.getCurrentUser();
+
+                if (user == null) {
+                    toast("User not found");
+                    return;
+                }
+
+                user.reload().addOnCompleteListener(
+                    this,
+                    reloadTask -> {
+
+                        if (reloadTask.isSuccessful()
+                            && user.isEmailVerified()) {
+
+                            showDashboard();
+
+                        } else {
+
+                            auth.signOut();
+
+                            toast(
+                                "Please verify your email first"
+                            );
+
+                            showLogin();
+                        }
+                    }
+                );
+            }
         );
     }
 
@@ -412,68 +410,68 @@ public class MainActivity extends Activity {
         String email = value(emailInput);
 
         String password =
-                passwordInput.getText().toString();
+            passwordInput.getText().toString();
 
         if (email.isEmpty() ||
-                password.length() < 6) {
+            password.length() < 6) {
 
             toast(
-                    "Enter valid email and password of at least 6 characters"
+                "Enter valid email and password of at least 6 characters"
             );
 
             return;
         }
 
         auth.createUserWithEmailAndPassword(
-                email,
-                password
+            email,
+            password
         ).addOnCompleteListener(
-                this,
-                task -> {
+            this,
+            task -> {
 
-                    if (!task.isSuccessful()) {
+                if (!task.isSuccessful()) {
 
-                        toast(
-                                "Registration failed: " +
-                                errorMessage(
-                                        task.getException()
-                                )
-                        );
+                    toast(
+                        "Registration failed: " +
+                        errorMessage(
+                            task.getException()
+                        )
+                    );
 
-                        return;
-                    }
-
-                    FirebaseUser user =
-                            auth.getCurrentUser();
-
-                    if (user == null) {
-
-                        toast("Registration error");
-                        return;
-                    }
-
-                    user.sendEmailVerification()
-                            .addOnCompleteListener(
-                                    this,
-                                    result -> {
-
-                                        if (result.isSuccessful()) {
-
-                                            toast(
-                                                    "Verification email sent"
-                                            );
-
-                                        } else {
-
-                                            toast(
-                                                    "Account created. Please resend verification."
-                                            );
-                                        }
-
-                                        auth.signOut();
-                                    }
-                            );
+                    return;
                 }
+
+                FirebaseUser user =
+                    auth.getCurrentUser();
+
+                if (user == null) {
+                    toast("Registration error");
+                    return;
+                }
+
+                user.sendEmailVerification()
+                    .addOnCompleteListener(
+                        this,
+                        result -> {
+
+                            if (result.isSuccessful()) {
+
+                                toast(
+                                    "Verification email sent"
+                                );
+
+                            } else {
+
+                                toast(
+                                    "Account created. Please resend verification."
+                                );
+                            }
+
+                            auth.signOut();
+                            showLogin();
+                        }
+                    );
+            }
         );
     }
 
@@ -484,33 +482,32 @@ public class MainActivity extends Activity {
         String email = value(emailInput);
 
         if (email.isEmpty()) {
-
             toast("Enter email address");
             return;
         }
 
         auth.sendPasswordResetEmail(email)
-                .addOnCompleteListener(
-                        this,
-                        task -> {
+            .addOnCompleteListener(
+                this,
+                task -> {
 
-                            if (task.isSuccessful()) {
+                    if (task.isSuccessful()) {
 
-                                toast(
-                                        "Password reset email requested"
-                                );
+                        toast(
+                            "Password reset email requested"
+                        );
 
-                            } else {
+                    } else {
 
-                                toast(
-                                        "Password reset failed: " +
-                                        errorMessage(
-                                                task.getException()
-                                        )
-                                );
-                            }
-                        }
-                );
+                        toast(
+                            "Password reset failed: " +
+                            errorMessage(
+                                task.getException()
+                            )
+                        );
+                    }
+                }
+            );
     }
 
     // RESEND VERIFICATION
@@ -520,125 +517,448 @@ public class MainActivity extends Activity {
         String email = value(emailInput);
 
         String password =
-                passwordInput.getText().toString();
+            passwordInput.getText().toString();
 
         if (email.isEmpty() ||
-                password.isEmpty()) {
+            password.isEmpty()) {
 
             toast("Enter email and password");
             return;
         }
 
         auth.signInWithEmailAndPassword(
-                email,
-                password
+            email,
+            password
         ).addOnCompleteListener(
-                this,
-                task -> {
+            this,
+            task -> {
 
-                    if (!task.isSuccessful()) {
-
-                        toast("Authentication failed");
-                        return;
-                    }
-
-                    FirebaseUser user =
-                            auth.getCurrentUser();
-
-                    if (user == null) {
-
-                        auth.signOut();
-                        return;
-                    }
-
-                    user.sendEmailVerification()
-                            .addOnCompleteListener(
-                                    this,
-                                    result -> {
-
-                                        toast(
-                                                result.isSuccessful()
-                                                ? "Verification email sent"
-                                                : "Unable to send verification email"
-                                        );
-
-                                        auth.signOut();
-                                    }
-                            );
+                if (!task.isSuccessful()) {
+                    toast("Authentication failed");
+                    return;
                 }
+
+                FirebaseUser user =
+                    auth.getCurrentUser();
+
+                if (user == null) {
+                    auth.signOut();
+                    return;
+                }
+
+                user.sendEmailVerification()
+                    .addOnCompleteListener(
+                        this,
+                        result -> {
+
+                            toast(
+                                result.isSuccessful()
+                                ? "Verification email sent"
+                                : "Unable to send verification email"
+                            );
+
+                            auth.signOut();
+                            showLogin();
+                        }
+                    );
+            }
         );
     }
 
-    // COLOURFUL DASHBOARD
+    // LUXURY 3D COLOURFUL DASHBOARD
 
     private void showDashboard() {
 
-        screen(
-                "dashboard",
-                "MASJID FUND",
-                "Worldwide Mosque Management"
+        currentPage = "dashboard";
+
+        ScrollView scroll =
+            new ScrollView(this);
+
+        scroll.setFillViewport(true);
+        scroll.setBackgroundColor(LIGHT_BG);
+
+        layout = new LinearLayout(this);
+
+        layout.setOrientation(
+            LinearLayout.VERTICAL
         );
+
+        layout.setPadding(
+            22, 28, 22, 35
+        );
+
+        scroll.addView(layout);
+
+        setContentView(scroll);
+
+        // PREMIUM GREEN GRADIENT HEADER
+
+        LinearLayout header =
+            new LinearLayout(this);
+
+        header.setOrientation(
+            LinearLayout.VERTICAL
+        );
+
+        header.setGravity(Gravity.CENTER);
+
+        header.setPadding(
+            20, 32, 20, 32
+        );
+
+        GradientDrawable headerBg =
+            new GradientDrawable(
+                GradientDrawable.Orientation.TL_BR,
+                new int[] {
+                    Color.rgb(4, 65, 51),
+                    Color.rgb(12, 126, 91),
+                    Color.rgb(28, 159, 111)
+                }
+            );
+
+        headerBg.setCornerRadius(35);
+
+        header.setBackground(headerBg);
+        header.setElevation(14f);
+
+        TextView mosque =
+            new TextView(this);
+
+        mosque.setText("🕌");
+        mosque.setTextSize(48);
+        mosque.setGravity(Gravity.CENTER);
+
+        header.addView(mosque);
+
+        TextView title =
+            new TextView(this);
+
+        title.setText("MASJID FUND");
+        title.setTextSize(29);
+        title.setTextColor(Color.WHITE);
+
+        title.setTypeface(
+            null,
+            Typeface.BOLD
+        );
+
+        title.setGravity(Gravity.CENTER);
+
+        header.addView(title);
+
+        TextView subtitle =
+            new TextView(this);
+
+        subtitle.setText(
+            "WORLDWIDE MASJID MANAGEMENT"
+        );
+
+        subtitle.setTextSize(12);
+
+        subtitle.setTextColor(
+            Color.rgb(255, 224, 137)
+        );
+
+        subtitle.setGravity(Gravity.CENTER);
+
+        subtitle.setPadding(
+            0, 10, 0, 0
+        );
+
+        header.addView(subtitle);
+
+        layout.addView(
+            header,
+            params()
+        );
+
+        // WELCOME CARD
 
         FirebaseUser user =
-                auth.getCurrentUser();
+            auth.getCurrentUser();
 
-        if (user != null) {
+        TextView welcome =
+            new TextView(this);
 
-            label(
-                    "Welcome\n" +
-                    user.getEmail()
-            );
-        }
-
-        label(
-                "Manage Masjid Registration, Donations, Expenses, Members and Reports"
+        welcome.setText(
+            "Assalamu Alaikum!\n" +
+            (
+                user != null &&
+                user.getEmail() != null
+                ? user.getEmail()
+                : "Welcome"
+            )
         );
 
-        button(
-                "Register New Masjid",
-                GREEN,
-                v -> showMasjidRegistration()
+        welcome.setTextSize(17);
+
+        welcome.setTypeface(
+            null,
+            Typeface.BOLD
         );
 
-        button(
-                "Donations",
-                BLUE,
-                v -> showDonations()
+        welcome.setTextColor(DARK_GREEN);
+
+        welcome.setPadding(
+            22, 24, 22, 24
         );
 
-        button(
-                "Expenses",
-                ORANGE,
-                v -> showExpenses()
+        welcome.setBackground(
+            background(Color.WHITE, 24)
         );
 
-        button(
-                "Members & Committee",
-                PURPLE,
-                v -> showMembers()
+        welcome.setElevation(7f);
+
+        layout.addView(
+            welcome,
+            params()
         );
 
-        button(
-                "Reports & Masjid People",
-                GOLD,
-                v -> showReports()
+        // SECTION TITLE
+
+        TextView section =
+            new TextView(this);
+
+        section.setText(
+            "MANAGEMENT DASHBOARD"
         );
 
-        button(
-                "Administration",
-                RED,
-                v -> showAdministration()
+        section.setTextSize(19);
+
+        section.setTypeface(
+            null,
+            Typeface.BOLD
         );
 
-        button(
-                "Logout",
-                Color.DKGRAY,
-                v -> {
+        section.setTextColor(DARK_GREEN);
 
-                    auth.signOut();
-                    showLogin();
+        section.setPadding(
+            8, 24, 8, 12
+        );
+
+        layout.addView(section);
+
+        // DASHBOARD ROWS
+
+        LinearLayout row1 =
+            new LinearLayout(this);
+
+        row1.setOrientation(
+            LinearLayout.HORIZONTAL
+        );
+
+        LinearLayout row2 =
+            new LinearLayout(this);
+
+        row2.setOrientation(
+            LinearLayout.HORIZONTAL
+        );
+
+        LinearLayout row3 =
+            new LinearLayout(this);
+
+        row3.setOrientation(
+            LinearLayout.HORIZONTAL
+        );
+
+        // REGISTER MASJID
+
+        addDashboardCard(
+            row1,
+            "🕌",
+            "Register\nMasjid",
+            GREEN,
+            v -> showMasjidRegistration()
+        );
+
+        // DONATIONS
+
+        addDashboardCard(
+            row1,
+            "💰",
+            "Donations",
+            BLUE,
+            v -> showDonations()
+        );
+
+        // EXPENSES
+
+        addDashboardCard(
+            row2,
+            "🧾",
+            "Expenses",
+            ORANGE,
+            v -> showExpenses()
+        );
+
+        // MEMBERS
+
+        addDashboardCard(
+            row2,
+            "👥",
+            "Members &\nCommittee",
+            PURPLE,
+            v -> showMembers()
+        );
+
+        // REPORTS
+
+        addDashboardCard(
+            row3,
+            "📊",
+            "Reports &\nPeople",
+            GOLD,
+            v -> showReports()
+        );
+
+        // ADMINISTRATION
+
+        addDashboardCard(
+            row3,
+            "⚙️",
+            "Administration",
+            RED,
+            v -> showAdministration()
+        );
+
+        layout.addView(row1);
+        layout.addView(row2);
+        layout.addView(row3);
+
+        // FOOTER
+
+        TextView footer =
+            new TextView(this);
+
+        footer.setText(
+            "Secure • Transparent • Worldwide"
+        );
+
+        footer.setTextSize(13);
+        footer.setGravity(Gravity.CENTER);
+        footer.setTextColor(DARK_GREEN);
+
+        footer.setPadding(
+            10, 24, 10, 12
+        );
+
+        layout.addView(footer);
+
+        button(
+            "Logout",
+            Color.rgb(50, 60, 70),
+            v -> {
+                auth.signOut();
+                showLogin();
+            }
+        );
+    }
+
+    // LUXURY 3D DASHBOARD CARD
+
+    private void addDashboardCard(
+        LinearLayout row,
+        String icon,
+        String title,
+        int color,
+        View.OnClickListener listener
+    ) {
+
+        LinearLayout card =
+            new LinearLayout(this);
+
+        card.setOrientation(
+            LinearLayout.VERTICAL
+        );
+
+        card.setGravity(Gravity.CENTER);
+
+        card.setPadding(
+            8, 22, 8, 22
+        );
+
+        GradientDrawable bg =
+            new GradientDrawable(
+                GradientDrawable.Orientation.TL_BR,
+                new int[] {
+                    lightenColor(color),
+                    color
                 }
+            );
+
+        bg.setCornerRadius(28);
+
+        card.setBackground(bg);
+        card.setElevation(12f);
+        card.setMinimumHeight(165);
+
+        LinearLayout.LayoutParams cp =
+            new LinearLayout.LayoutParams(
+                0,
+                -2,
+                1f
+            );
+
+        cp.setMargins(
+            6, 10, 6, 10
         );
+
+        card.setLayoutParams(cp);
+
+        TextView iconView =
+            new TextView(this);
+
+        iconView.setText(icon);
+        iconView.setTextSize(35);
+        iconView.setGravity(Gravity.CENTER);
+
+        card.addView(iconView);
+
+        TextView titleView =
+            new TextView(this);
+
+        titleView.setText(title);
+        titleView.setTextSize(15);
+
+        titleView.setTypeface(
+            null,
+            Typeface.BOLD
+        );
+
+        titleView.setTextColor(Color.WHITE);
+        titleView.setGravity(Gravity.CENTER);
+
+        titleView.setPadding(
+            3, 14, 3, 0
+        );
+
+        card.addView(titleView);
+
+        card.setClickable(true);
+        card.setFocusable(true);
+
+        card.setContentDescription(
+            title.replace("\n", " ")
+        );
+
+        card.setOnClickListener(listener);
+
+        row.addView(card);
+    }
+
+    // GRADIENT COLOUR EFFECT
+
+    private int lightenColor(int color) {
+
+        int r = Color.red(color);
+        int g = Color.green(color);
+        int b = Color.blue(color);
+
+        r = Math.min(255, r + 45);
+        g = Math.min(255, g + 45);
+        b = Math.min(255, b + 45);
+
+        return Color.rgb(r, g, b);
     }
 
     // PERMANENT MASJID REGISTRATION
@@ -646,115 +966,114 @@ public class MainActivity extends Activity {
     private void showMasjidRegistration() {
 
         screen(
-                "registration",
-                "REGISTER MASJID",
-                "Worldwide Masjid Registration"
+            "registration",
+            "REGISTER MASJID",
+            "Worldwide Masjid Registration"
         );
 
         EditText name = field(
-                "Masjid Name",
-                InputType.TYPE_CLASS_TEXT
+            "Masjid Name",
+            InputType.TYPE_CLASS_TEXT
         );
 
         EditText country = field(
-                "Country",
-                InputType.TYPE_CLASS_TEXT
+            "Country",
+            InputType.TYPE_CLASS_TEXT
         );
 
         EditText state = field(
-                "State / Province",
-                InputType.TYPE_CLASS_TEXT
+            "State / Province",
+            InputType.TYPE_CLASS_TEXT
         );
 
         EditText city = field(
-                "City",
-                InputType.TYPE_CLASS_TEXT
+            "City",
+            InputType.TYPE_CLASS_TEXT
         );
 
         EditText address = field(
-                "Full Address",
-                InputType.TYPE_CLASS_TEXT
+            "Full Address",
+            InputType.TYPE_CLASS_TEXT
         );
 
         EditText phone = field(
-                "Contact Number",
-                InputType.TYPE_CLASS_PHONE
+            "Contact Number",
+            InputType.TYPE_CLASS_PHONE
         );
 
         button(
-                "Register Masjid",
-                GREEN,
-                v -> {
+            "Register Masjid",
+            GREEN,
+            v -> {
 
-                    FirebaseUser user =
-                            auth.getCurrentUser();
+                FirebaseUser user =
+                    auth.getCurrentUser();
 
-                    if (user == null) {
-
-                        toast("Please login first");
-                        return;
-                    }
-
-                    String masjidName = value(name);
-                    String masjidCountry = value(country);
-                    String masjidState = value(state);
-                    String masjidCity = value(city);
-                    String masjidAddress = value(address);
-                    String masjidPhone = value(phone);
-
-                    if (masjidName.isEmpty()
-                            || masjidCountry.isEmpty()
-                            || masjidCity.isEmpty()) {
-
-                        toast(
-                                "Enter Masjid Name, Country and City"
-                        );
-
-                        return;
-                    }
-
-                    user.reload().addOnCompleteListener(
-                            this,
-                            reloadTask -> {
-
-                                if (!reloadTask.isSuccessful()
-                                        || !user.isEmailVerified()) {
-
-                                    toast(
-                                            "Please verify your email first"
-                                    );
-
-                                    return;
-                                }
-
-                                user.getIdToken(true)
-                                        .addOnCompleteListener(
-                                                this,
-                                                tokenTask -> {
-
-                                                    if (!tokenTask.isSuccessful()) {
-
-                                                        toast(
-                                                                "Authentication refresh failed"
-                                                        );
-
-                                                        return;
-                                                    }
-
-                                                    saveMasjid(
-                                                            user,
-                                                            masjidName,
-                                                            masjidCountry,
-                                                            masjidState,
-                                                            masjidCity,
-                                                            masjidAddress,
-                                                            masjidPhone
-                                                    );
-                                                }
-                                        );
-                            }
-                    );
+                if (user == null) {
+                    toast("Please login first");
+                    return;
                 }
+
+                String masjidName = value(name);
+                String masjidCountry = value(country);
+                String masjidState = value(state);
+                String masjidCity = value(city);
+                String masjidAddress = value(address);
+                String masjidPhone = value(phone);
+
+                if (masjidName.isEmpty()
+                    || masjidCountry.isEmpty()
+                    || masjidCity.isEmpty()) {
+
+                    toast(
+                        "Enter Masjid Name, Country and City"
+                    );
+
+                    return;
+                }
+
+                user.reload().addOnCompleteListener(
+                    this,
+                    reloadTask -> {
+
+                        if (!reloadTask.isSuccessful()
+                            || !user.isEmailVerified()) {
+
+                            toast(
+                                "Please verify your email first"
+                            );
+
+                            return;
+                        }
+
+                        user.getIdToken(true)
+                            .addOnCompleteListener(
+                                this,
+                                tokenTask -> {
+
+                                    if (!tokenTask.isSuccessful()) {
+
+                                        toast(
+                                            "Authentication refresh failed"
+                                        );
+
+                                        return;
+                                    }
+
+                                    saveMasjid(
+                                        user,
+                                        masjidName,
+                                        masjidCountry,
+                                        masjidState,
+                                        masjidCity,
+                                        masjidAddress,
+                                        masjidPhone
+                                    );
+                                }
+                            );
+                    }
+                );
+            }
         );
 
         back();
@@ -763,21 +1082,22 @@ public class MainActivity extends Activity {
     // SAVE MASJID TO FIRESTORE
 
     private void saveMasjid(
-            FirebaseUser user,
-            String name,
-            String country,
-            String state,
-            String city,
-            String address,
-            String phone) {
+        FirebaseUser user,
+        String name,
+        String country,
+        String state,
+        String city,
+        String address,
+        String phone
+    ) {
 
         String masjidId =
-                db.collection("masjids")
-                        .document()
-                        .getId();
+            db.collection("masjids")
+                .document()
+                .getId();
 
         Map<String, Object> data =
-                new HashMap<>();
+            new HashMap<>();
 
         data.put("name", name);
         data.put("country", country);
@@ -787,57 +1107,56 @@ public class MainActivity extends Activity {
         data.put("phone", phone);
 
         data.put(
-                "adminUid",
-                user.getUid()
+            "adminUid",
+            user.getUid()
         );
 
         data.put(
-                "createdAt",
-                FieldValue.serverTimestamp()
+            "createdAt",
+            FieldValue.serverTimestamp()
         );
 
         db.collection("masjids")
-                .document(masjidId)
-                .set(data)
-                .addOnSuccessListener(
-                        unused -> {
+            .document(masjidId)
+            .set(data)
+            .addOnSuccessListener(
+                unused -> {
 
-                            screen(
-                                    "registrationSuccess",
-                                    "REGISTRATION SUCCESSFUL",
-                                    "Your Masjid has been registered"
-                            );
+                    screen(
+                        "registrationSuccess",
+                        "REGISTRATION SUCCESSFUL",
+                        "Your Masjid has been registered"
+                    );
 
-                            label(
-                                    "Masjid Name:\n" +
-                                    name
-                            );
+                    label(
+                        "Masjid Name:\n" + name
+                    );
 
-                            label(
-                                    "Your Unique Masjid ID:\n" +
-                                    masjidId
-                            );
+                    label(
+                        "Your Unique Masjid ID:\n" +
+                        masjidId
+                    );
 
-                            label(
-                                    "Please save this Masjid ID for future reference."
-                            );
+                    label(
+                        "Please save this Masjid ID for future reference."
+                    );
 
-                            button(
-                                    "Back to Dashboard",
-                                    GREEN,
-                                    v -> showDashboard()
-                            );
-                        }
-                )
-                .addOnFailureListener(
-                        error -> {
+                    button(
+                        "Back to Dashboard",
+                        GREEN,
+                        v -> showDashboard()
+                    );
+                }
+            )
+            .addOnFailureListener(
+                error -> {
 
-                            toast(
-                                    "Registration failed: " +
-                                    errorMessage(error)
-                            );
-                        }
-                );
+                    toast(
+                        "Registration failed: " +
+                        errorMessage(error)
+                    );
+                }
+            );
     }
 
     // DONATIONS
@@ -845,50 +1164,50 @@ public class MainActivity extends Activity {
     private void showDonations() {
 
         screen(
-                "donations",
-                "DONATIONS",
-                "Donation Management"
+            "donations",
+            "DONATIONS",
+            "Donation Management"
         );
 
         EditText donor = field(
-                "Donor Name",
-                InputType.TYPE_CLASS_TEXT
+            "Donor Name",
+            InputType.TYPE_CLASS_TEXT
         );
 
         EditText amount = field(
-                "Donation Amount",
-                InputType.TYPE_CLASS_NUMBER |
-                InputType.TYPE_NUMBER_FLAG_DECIMAL
+            "Donation Amount",
+            InputType.TYPE_CLASS_NUMBER |
+            InputType.TYPE_NUMBER_FLAG_DECIMAL
         );
 
         EditText purpose = field(
-                "Donation Purpose",
-                InputType.TYPE_CLASS_TEXT
+            "Donation Purpose",
+            InputType.TYPE_CLASS_TEXT
         );
 
         button(
-                "Review Donation",
-                BLUE,
-                v -> {
+            "Review Donation",
+            BLUE,
+            v -> {
 
-                    if (value(donor).isEmpty()
-                            || !positiveAmount(value(amount))) {
-
-                        toast(
-                                "Enter donor name and positive amount"
-                        );
-
-                        return;
-                    }
+                if (value(donor).isEmpty()
+                    || !positiveAmount(value(amount))) {
 
                     toast(
-                            "Donation form checked. Database saving will be enabled next."
+                        "Enter donor name and positive amount"
                     );
+
+                    return;
                 }
+
+                toast(
+                    "Donation form checked. Database saving will be enabled next."
+                );
+            }
         );
 
         label(
-                "Donation records are not saved in this version."
+            "Donation records are not saved in this version."
         );
 
         back();
@@ -899,45 +1218,45 @@ public class MainActivity extends Activity {
     private void showExpenses() {
 
         screen(
-                "expenses",
-                "EXPENSES",
-                "Expense Management"
+            "expenses",
+            "EXPENSES",
+            "Expense Management"
         );
 
         EditText description = field(
-                "Expense Description",
-                InputType.TYPE_CLASS_TEXT
+            "Expense Description",
+            InputType.TYPE_CLASS_TEXT
         );
 
         EditText amount = field(
-                "Expense Amount",
-                InputType.TYPE_CLASS_NUMBER |
-                InputType.TYPE_NUMBER_FLAG_DECIMAL
+            "Expense Amount",
+            InputType.TYPE_CLASS_NUMBER |
+            InputType.TYPE_NUMBER_FLAG_DECIMAL
         );
 
         button(
-                "Review Expense",
-                ORANGE,
-                v -> {
+            "Review Expense",
+            ORANGE,
+            v -> {
 
-                    if (value(description).isEmpty()
-                            || !positiveAmount(value(amount))) {
-
-                        toast(
-                                "Enter expense details and positive amount"
-                        );
-
-                        return;
-                    }
+                if (value(description).isEmpty()
+                    || !positiveAmount(value(amount))) {
 
                     toast(
-                            "Expense form checked. Database saving will be enabled next."
+                        "Enter expense details and positive amount"
                     );
+
+                    return;
                 }
+
+                toast(
+                    "Expense form checked. Database saving will be enabled next."
+                );
+            }
         );
 
         label(
-                "Expense records are not saved in this version."
+            "Expense records are not saved in this version."
         );
 
         back();
@@ -950,11 +1269,11 @@ public class MainActivity extends Activity {
         try {
 
             double amount =
-                    Double.parseDouble(input);
+                Double.parseDouble(input);
 
             return !Double.isNaN(amount)
-                    && !Double.isInfinite(amount)
-                    && amount > 0;
+                && !Double.isInfinite(amount)
+                && amount > 0;
 
         } catch (NumberFormatException error) {
 
@@ -962,54 +1281,54 @@ public class MainActivity extends Activity {
         }
     }
 
-    // MEMBERS
+    // MEMBERS AND COMMITTEE
 
     private void showMembers() {
 
         screen(
-                "members",
-                "MASJID PEOPLE",
-                "Committee and General Members"
+            "members",
+            "MASJID PEOPLE",
+            "Committee and General Members"
         );
 
         EditText name = field(
-                "Member Name",
-                InputType.TYPE_CLASS_TEXT
+            "Member Name",
+            InputType.TYPE_CLASS_TEXT
         );
 
         EditText designation = field(
-                "Designation",
-                InputType.TYPE_CLASS_TEXT
+            "Designation",
+            InputType.TYPE_CLASS_TEXT
         );
 
         EditText phone = field(
-                "Mobile Number",
-                InputType.TYPE_CLASS_PHONE
+            "Mobile Number",
+            InputType.TYPE_CLASS_PHONE
         );
 
         button(
-                "Review Member",
-                PURPLE,
-                v -> {
+            "Review Member",
+            PURPLE,
+            v -> {
 
-                    if (value(name).isEmpty()
-                            || value(designation).isEmpty()) {
-
-                        toast(
-                                "Enter member name and designation"
-                        );
-
-                        return;
-                    }
+                if (value(name).isEmpty()
+                    || value(designation).isEmpty()) {
 
                     toast(
-                            "Member form checked. Database saving will be enabled next."
+                        "Enter member name and designation"
                     );
+
+                    return;
                 }
+
+                toast(
+                    "Member form checked. Database saving will be enabled next."
+                );
+            }
         );
 
         label(
-                "Member records will appear after secure database integration."
+            "Member records will appear after secure database integration."
         );
 
         back();
@@ -1020,31 +1339,31 @@ public class MainActivity extends Activity {
     private void showReports() {
 
         screen(
-                "reports",
-                "MASJID REPORTS",
-                "Financial and People Reports"
+            "reports",
+            "MASJID REPORTS",
+            "Financial and People Reports"
         );
 
         label(
-                "FINANCIAL SUMMARY\n\n" +
-                "Total Donations: Not available\n\n" +
-                "Total Expenses: Not available\n\n" +
-                "Available Balance: Not available"
+            "FINANCIAL SUMMARY\n\n" +
+            "Total Donations: Not available\n\n" +
+            "Total Expenses: Not available\n\n" +
+            "Available Balance: Not available"
         );
 
         label(
-                "MASJID PEOPLE REPORT\n\n" +
-                "President\n" +
-                "Vice-President\n" +
-                "Secretary\n" +
-                "Treasurer\n" +
-                "Committee Members\n" +
-                "General Members\n" +
-                "Donors"
+            "MASJID PEOPLE REPORT\n\n" +
+            "President\n" +
+            "Vice-President\n" +
+            "Secretary\n" +
+            "Treasurer\n" +
+            "Committee Members\n" +
+            "General Members\n" +
+            "Donors"
         );
 
         label(
-                "Actual member details and financial figures will appear after secure Firestore integration."
+            "Actual member details and financial figures will appear after secure Firestore integration."
         );
 
         back();
@@ -1055,37 +1374,37 @@ public class MainActivity extends Activity {
     private void showAdministration() {
 
         screen(
-                "administration",
-                "ADMINISTRATION",
-                "Masjid Management"
+            "administration",
+            "ADMINISTRATION",
+            "Masjid Management"
         );
 
         label(
-                "Planned User Roles:\n\n" +
-                "Administrator\n" +
-                "President\n" +
-                "Vice-President\n" +
-                "Secretary\n" +
-                "Treasurer\n" +
-                "Committee Members\n" +
-                "General Members"
+            "Planned User Roles:\n\n" +
+            "Administrator\n" +
+            "President\n" +
+            "Vice-President\n" +
+            "Secretary\n" +
+            "Treasurer\n" +
+            "Committee Members\n" +
+            "General Members"
         );
 
         label(
-                "The registering user's UID is stored as the initial administrator. Role management will be enabled after secure permissions are implemented."
+            "The registering user's UID is stored as the initial administrator. Role management will be enabled after secure permissions are implemented."
         );
 
         back();
     }
 
-    // BACK BUTTON
+    // BACK TO DASHBOARD
 
     private void back() {
 
         button(
-                "Back to Dashboard",
-                GREEN,
-                v -> showDashboard()
+            "Back to Dashboard",
+            GREEN,
+            v -> showDashboard()
         );
     }
 
@@ -1093,7 +1412,7 @@ public class MainActivity extends Activity {
     public void onBackPressed() {
 
         if ("login".equals(currentPage)
-                || "dashboard".equals(currentPage)) {
+            || "dashboard".equals(currentPage)) {
 
             super.onBackPressed();
             return;
