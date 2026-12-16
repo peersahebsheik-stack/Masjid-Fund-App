@@ -67,10 +67,11 @@ public class MainActivity extends Activity {
   languageIndex=getPreferences(Context.MODE_PRIVATE).getInt("language",0);if(languageIndex<0||languageIndex>=LANGUAGES.length)languageIndex=0;
   FirebaseUser u=auth.getCurrentUser();if(u==null)loginScreen();else u.reload().addOnCompleteListener(this,t->{FirebaseUser c=auth.getCurrentUser();if(t.isSuccessful()&&c!=null&&c.isEmailVerified())dashboard();else{auth.signOut();loginScreen();}});
  }
- private GradientDrawable shape(int c){GradientDrawable d=new GradientDrawable();d.setColor(c);d.setCornerRadius(24);return d;}
+ private GradientDrawable shape(int c){GradientDrawable d=new GradientDrawable();d.setColor(c);d.setCornerRadius(dp(16));return d;}
+ private GradientDrawable heroShape(){GradientDrawable d=new GradientDrawable(GradientDrawable.Orientation.TL_BR,new int[]{Color.rgb(12,75,65),Color.rgb(22,105,86)});d.setCornerRadius(dp(22));return d;}
  private GradientDrawable outline(){GradientDrawable d=shape(Color.WHITE);d.setStroke(1,Color.rgb(211,224,219));return d;}
  private LinearLayout.LayoutParams margins(){LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-1,-2);p.setMargins(0,8,0,8);return p;}
- private void screen(String id,String title,String subtitle){page=id;ScrollView s=new ScrollView(this);s.setFillViewport(true);s.setBackgroundColor(Color.rgb(243,247,245));root=new LinearLayout(this);root.setOrientation(1);root.setPadding(22,22,22,32);s.addView(root);setContentView(s);TextView h=new TextView(this);h.setText(title);h.setTextSize(24);h.setTypeface(null,Typeface.BOLD);h.setTextColor(Color.WHITE);h.setGravity(Gravity.CENTER);h.setPadding(15,25,15,25);h.setBackground(shape(GREEN));root.addView(h,margins());text(subtitle);}
+ private void screen(String id,String title,String subtitle){page=id;ScrollView s=new ScrollView(this);s.setFillViewport(true);s.setBackgroundColor(Color.rgb(243,247,245));root=new LinearLayout(this);root.setOrientation(1);root.setPadding(22,22,22,32);s.addView(root);setContentView(s);TextView h=new TextView(this);h.setText(title);h.setTextSize(24);h.setTypeface(null,Typeface.BOLD);h.setTextColor(Color.WHITE);h.setGravity(Gravity.CENTER);h.setPadding(15,25,15,25);h.setBackground(heroShape());root.addView(h,margins());text(subtitle);}
  private void text(String s){TextView t=new TextView(this);t.setText(s);t.setTextSize(16);t.setTextColor(Color.rgb(25,65,54));t.setPadding(10,12,10,12);root.addView(t,margins());}
  private EditText field(String hint,int type){EditText e=new EditText(this);e.setHint(hint);e.setInputType(type);e.setSingleLine(true);e.setTextSize(16);e.setPadding(18,17,18,17);e.setBackground(outline());root.addView(e,margins());return e;}
  private void button(String s,int c,View.OnClickListener a){Button b=new Button(this);b.setText(s);b.setAllCaps(false);b.setTextSize(15);b.setTextColor(Color.WHITE);b.setBackground(shape(c));b.setMinimumHeight(54);b.setOnClickListener(a);root.addView(b,margins());}
@@ -124,6 +125,7 @@ public class MainActivity extends Activity {
    }
   });
   root.addView(top,margins());
+  TextView greeting=makeText("Assalamu Alaikum  •  Your community, your trust",12,Color.rgb(91,121,109),false);greeting.setPadding(dp(3),dp(4),0,0);root.addView(greeting);
 
   LinearLayout monthRow=new LinearLayout(this);monthRow.setGravity(Gravity.CENTER_VERTICAL);
   monthRow.setPadding(0,dp(9),0,dp(7));
@@ -139,7 +141,7 @@ public class MainActivity extends Activity {
   root.addView(summary,margins());
   if(masjidId.isEmpty()){
    LinearLayout empty=new LinearLayout(this);empty.setOrientation(1);empty.setPadding(18,24,18,24);
-   empty.setBackground(shape(GREEN));
+   empty.setBackground(heroShape());
    TextView msg=makeText("Select your Masjid to load its financial summary.",16,Color.WHITE,false);
    empty.addView(msg);summary.addView(empty);
    button("Select / Join Masjid",BLUE,v->chooseMasjid());
@@ -204,18 +206,20 @@ public class MainActivity extends Activity {
   try{long income=Math.addExact(Math.addExact(Math.addExact(all[0],all[1]),all[2]),all[4]);long balance=Math.subtractExact(income,all[3]);
     long collected=Math.addExact(Math.addExact(Math.addExact(monthly[0],monthly[1]),monthly[2]),monthly[4]);
     String[] labels=LABELS[languageIndex];
-    LinearLayout greenCard=new LinearLayout(this);greenCard.setOrientation(1);greenCard.setPadding(20,22,20,20);greenCard.setBackground(shape(GREEN));
+    LinearLayout greenCard=new LinearLayout(this);greenCard.setOrientation(1);greenCard.setPadding(20,22,20,20);greenCard.setBackground(heroShape());greenCard.setElevation(dp(5));
     LinearLayout columns=new LinearLayout(this);columns.setOrientation(0);
     LinearLayout left=new LinearLayout(this);left.setOrientation(1);left.addView(makeText(labels[0],13,Color.WHITE,false));left.addView(makeText(amount(balance),27,Color.WHITE,true));left.addView(makeText("All time",12,Color.rgb(193,226,215),false));
     LinearLayout right=new LinearLayout(this);right.setOrientation(1);right.setPadding(12,0,0,0);right.addView(makeText(labels[1],13,Color.WHITE,false));right.addView(makeText(amount(collected),27,Color.WHITE,true));
     columns.addView(left,new LinearLayout.LayoutParams(0,-2,1));columns.addView(right,new LinearLayout.LayoutParams(0,-2,1));greenCard.addView(columns);
     ProgressBar progress=new ProgressBar(this,null,android.R.attr.progressBarStyleHorizontal);progress.setMax(Math.max(1,counts[1]));progress.setProgress(Math.min(counts[0],counts[1]));
     LinearLayout.LayoutParams progressParams=margins();progressParams.topMargin=20;greenCard.addView(progress,progressParams);
+    progress.setProgressTintList(android.content.res.ColorStateList.valueOf(Color.rgb(221,188,104)));
+    progress.setProgressBackgroundTintList(android.content.res.ColorStateList.valueOf(Color.rgb(80,145,127)));
     TextView paid=makeText(counts[0]+" of "+counts[1]+" "+labels[6]+"   ›",13,Color.WHITE,true);paid.setPadding(0,7,0,0);greenCard.addView(paid);
     greenCard.setOnClickListener(v->showPayments(period));target.addView(greenCard,margins());
     LinearLayout row=new LinearLayout(this);row.setOrientation(0);
     long[] values={monthly[2],monthly[0],monthly[3]};
-    for(int i=0;i<3;i++){LinearLayout card=new LinearLayout(this);card.setOrientation(1);card.setPadding(10,15,7,15);card.setBackground(outline());
+    for(int i=0;i<3;i++){LinearLayout card=new LinearLayout(this);card.setOrientation(1);card.setPadding(10,15,7,15);card.setBackground(outline());card.setElevation(dp(2));
       card.addView(makeText(labels[i+2],12,GREEN,false));card.addView(makeText(amount(values[i]),17,i==0?GOLD:Color.BLACK,true));
       LinearLayout.LayoutParams cp=new LinearLayout.LayoutParams(0,-2,1);cp.setMargins(3,0,3,0);row.addView(card,cp);}
     target.addView(row,margins());
