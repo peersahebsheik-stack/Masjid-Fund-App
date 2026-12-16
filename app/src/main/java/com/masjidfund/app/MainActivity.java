@@ -15,23 +15,39 @@ import android.widget.ScrollView;
 import android.widget.TextView;
 import android.widget.Toast;
 
+import com.google.firebase.FirebaseException;
 import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.auth.FirebaseUser;
+import com.google.firebase.auth.PhoneAuthCredential;
+import com.google.firebase.auth.PhoneAuthOptions;
+import com.google.firebase.auth.PhoneAuthProvider;
 import com.google.firebase.firestore.FirebaseFirestore;
 import com.google.firebase.firestore.FieldValue;
 
 import java.util.HashMap;
 import java.util.Map;
+import java.util.concurrent.TimeUnit;
 
 public class MainActivity extends Activity {
 
     private FirebaseAuth auth;
     private FirebaseFirestore db;
+
     private LinearLayout layout;
+
     private EditText emailInput;
     private EditText passwordInput;
+    private EditText phoneInput;
+    private EditText otpInput;
+
+    private String verificationId;
+    private PhoneAuthProvider.ForceResendingToken resendToken;
 
     private String currentPage = "login";
+    private String pendingPhone = "";
+
+    private boolean otpSending = false;
+    private boolean otpVerifying = false;
 
     private static final int GREEN =
         Color.rgb(15, 111, 83);
@@ -70,35 +86,75 @@ public class MainActivity extends Activity {
 
         if (user == null) {
             showLogin();
+        } else {
+            checkCurrentUser();
+        }
+    }
+
+    // CHECK EMAIL OR PHONE AUTHENTICATION
+
+    private void checkCurrentUser() {
+
+        FirebaseUser user = auth.getCurrentUser();
+
+        if (user == null) {
+            showLogin();
             return;
         }
 
         user.reload().addOnCompleteListener(
             this,
             task -> {
+
                 FirebaseUser current =
                     auth.getCurrentUser();
 
-                if (task.isSuccessful()
-                    && current != null
-                    && current.isEmailVerified()) {
+                if (!task.isSuccessful() || current == null) {
+                    auth.signOut();
+                    showLogin();
+                    return;
+                }
 
+                if (isAllowedUser(current)) {
                     showDashboard();
-
                 } else {
                     auth.signOut();
+                    toast("Please verify your email first");
                     showLogin();
                 }
             }
         );
     }
 
-    // COMMON BACKGROUND DESIGN
+    private boolean isAllowedUser(FirebaseUser user) {
+
+        if (user == null) {
+            return false;
+        }
+
+        if (user.isEmailVerified()) {
+            return true;
+        }
+
+        for (com.google.firebase.auth.UserInfo info :
+                user.getProviderData()) {
+
+            if (PhoneAuthProvider.PROVIDER_ID.equals(
+                    info.getProviderId())) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    // COMMON DESIGN
 
     private GradientDrawable background(
         int color,
         int radius
     ) {
+
         GradientDrawable shape =
             new GradientDrawable();
 
@@ -111,17 +167,12 @@ public class MainActivity extends Activity {
     private LinearLayout.LayoutParams params() {
 
         LinearLayout.LayoutParams p =
-            new LinearLayout.LayoutParams(
-                -1,
-                -2
-            );
+            new LinearLayout.LayoutParams(-1, -2);
 
         p.setMargins(0, 8, 0, 8);
 
         return p;
     }
-
-    // COMMON SCREEN
 
     private void screen(
         String page,
@@ -131,61 +182,34 @@ public class MainActivity extends Activity {
 
         currentPage = page;
 
-        ScrollView scroll =
-            new ScrollView(this);
-
+        ScrollView scroll = new ScrollView(this);
         scroll.setFillViewport(true);
         scroll.setBackgroundColor(LIGHT_BG);
 
         layout = new LinearLayout(this);
-
-        layout.setOrientation(
-            LinearLayout.VERTICAL
-        );
-
-        layout.setPadding(
-            28, 32, 28, 45
-        );
+        layout.setOrientation(LinearLayout.VERTICAL);
+        layout.setPadding(28, 32, 28, 45);
 
         scroll.addView(layout);
-
         setContentView(scroll);
 
-        TextView heading =
-            new TextView(this);
-
+        TextView heading = new TextView(this);
         heading.setText(title);
         heading.setTextSize(27);
-
-        heading.setTypeface(
-            null,
-            Typeface.BOLD
-        );
-
+        heading.setTypeface(null, Typeface.BOLD);
         heading.setTextColor(Color.WHITE);
         heading.setGravity(Gravity.CENTER);
+        heading.setPadding(18, 30, 18, 30);
+        heading.setBackground(background(GREEN, 24));
 
-        heading.setPadding(
-            18, 30, 18, 30
-        );
-
-        heading.setBackground(
-            background(GREEN, 24)
-        );
-
-        layout.addView(
-            heading,
-            params()
-        );
+        layout.addView(heading, params());
 
         label(subtitle);
     }
 
     private void label(String text) {
 
-        TextView view =
-            new TextView(this);
-
+        TextView view = new TextView(this);
         view.setText(text);
         view.setTextSize(16);
 
@@ -193,14 +217,9 @@ public class MainActivity extends Activity {
             Color.rgb(45, 55, 65)
         );
 
-        view.setPadding(
-            10, 15, 10, 15
-        );
+        view.setPadding(10, 15, 10, 15);
 
-        layout.addView(
-            view,
-            params()
-        );
+        layout.addView(view, params());
     }
 
     private EditText field(
@@ -208,26 +227,21 @@ public class MainActivity extends Activity {
         int type
     ) {
 
-        EditText input =
-            new EditText(this);
+        EditText input = new EditText(this);
 
         input.setHint(hint);
         input.setInputType(type);
         input.setSingleLine(true);
         input.setTextSize(16);
-
-        input.setPadding(
-            20, 18, 20, 18
-        );
+        input.setPadding(20, 18, 20, 18);
 
         input.setBackground(
             background(Color.WHITE, 18)
         );
 
-        layout.addView(
-            input,
-            params()
-        );
+        input.setElevation(5f);
+
+        layout.addView(input, params());
 
         return input;
     }
@@ -249,16 +263,43 @@ public class MainActivity extends Activity {
             background(color, 20)
         );
 
-        b.setPadding(
-            12, 18, 12, 18
-        );
-
+        b.setPadding(12, 18, 12, 18);
         b.setOnClickListener(listener);
 
-        layout.addView(
-            b,
-            params()
-        );
+        layout.addView(b, params());
+    }
+
+    private void luxuryButton(
+        String text,
+        int color,
+        View.OnClickListener listener
+    ) {
+
+        Button b = new Button(this);
+
+        b.setText(text);
+        b.setTextSize(16);
+        b.setAllCaps(false);
+        b.setTextColor(Color.WHITE);
+
+        GradientDrawable bg =
+            new GradientDrawable(
+                GradientDrawable.Orientation.TL_BR,
+                new int[]{
+                    lightenColor(color),
+                    color
+                }
+            );
+
+        bg.setCornerRadius(25);
+
+        b.setBackground(bg);
+        b.setElevation(9f);
+        b.setMinimumHeight(65);
+        b.setPadding(12, 15, 12, 15);
+        b.setOnClickListener(listener);
+
+        layout.addView(b, params());
     }
 
     private void toast(String text) {
@@ -281,60 +322,58 @@ public class MainActivity extends Activity {
 
         if (error == null ||
             error.getLocalizedMessage() == null) {
-
             return "Please try again";
         }
 
         return error.getLocalizedMessage();
     }
 
-    // LUXURY 3D LOGIN SCREEN
+    private int lightenColor(int color) {
+
+        int r = Math.min(
+            255,
+            Color.red(color) + 45
+        );
+
+        int g = Math.min(
+            255,
+            Color.green(color) + 45
+        );
+
+        int b = Math.min(
+            255,
+            Color.blue(color) + 45
+        );
+
+        return Color.rgb(r, g, b);
+    }
+
+    // LUXURY LOGIN SCREEN
 
     private void showLogin() {
 
         currentPage = "login";
 
-        ScrollView scroll =
-            new ScrollView(this);
-
+        ScrollView scroll = new ScrollView(this);
         scroll.setFillViewport(true);
-
-        scroll.setBackgroundColor(
-            Color.rgb(242, 248, 245)
-        );
+        scroll.setBackgroundColor(LIGHT_BG);
 
         layout = new LinearLayout(this);
-
-        layout.setOrientation(
-            LinearLayout.VERTICAL
-        );
-
-        layout.setPadding(
-            26, 35, 26, 35
-        );
+        layout.setOrientation(LinearLayout.VERTICAL);
+        layout.setPadding(26, 35, 26, 35);
 
         scroll.addView(layout);
         setContentView(scroll);
 
-        // PREMIUM MASJID HEADER
-
-        LinearLayout header =
-            new LinearLayout(this);
-
-        header.setOrientation(
-            LinearLayout.VERTICAL
-        );
-
+        LinearLayout header = new LinearLayout(this);
+        header.setOrientation(LinearLayout.VERTICAL);
         header.setGravity(Gravity.CENTER);
-
-        header.setPadding(
-            20, 35, 20, 35
-        );
+        header.setPadding(20, 35, 20, 35);
 
         GradientDrawable headerBg =
             new GradientDrawable(
                 GradientDrawable.Orientation.TL_BR,
-                new int[] {
+                new int[]{
                     Color.rgb(3, 60, 47),
                     Color.rgb(10, 120, 87),
                     Color.rgb(27, 166, 115)
@@ -346,33 +385,23 @@ public class MainActivity extends Activity {
         header.setBackground(headerBg);
         header.setElevation(14f);
 
-        TextView mosque =
-            new TextView(this);
-
+        TextView mosque = new TextView(this);
         mosque.setText("🕌");
         mosque.setTextSize(65);
         mosque.setGravity(Gravity.CENTER);
 
         header.addView(mosque);
 
-        TextView title =
-            new TextView(this);
-
+        TextView title = new TextView(this);
         title.setText("MASJID FUND");
         title.setTextSize(30);
-
-        title.setTypeface(
-            null,
-            Typeface.BOLD
-        );
-
+        title.setTypeface(null, Typeface.BOLD);
         title.setTextColor(Color.WHITE);
         title.setGravity(Gravity.CENTER);
 
         header.addView(title);
 
-        TextView subtitle =
-            new TextView(this);
+        TextView subtitle = new TextView(this);
 
         subtitle.setText(
             "WORLDWIDE MASJID MANAGEMENT"
@@ -385,66 +414,24 @@ public class MainActivity extends Activity {
         );
 
         subtitle.setGravity(Gravity.CENTER);
-
-        subtitle.setPadding(
-            0, 12, 0, 0
-        );
+        subtitle.setPadding(0, 12, 0, 0);
 
         header.addView(subtitle);
 
-        layout.addView(
-            header,
-            params()
-        );
+        layout.addView(header, params());
 
-        // WELCOME MESSAGE
+        TextView welcome = new TextView(this);
 
-        TextView welcome =
-            new TextView(this);
-
-        welcome.setText(
-            "Assalamu Alaikum!"
-        );
-
+        welcome.setText("Assalamu Alaikum!");
         welcome.setTextSize(24);
-
-        welcome.setTypeface(
-            null,
-            Typeface.BOLD
-        );
-
+        welcome.setTypeface(null, Typeface.BOLD);
         welcome.setTextColor(DARK_GREEN);
         welcome.setGravity(Gravity.CENTER);
-
-        welcome.setPadding(
-            10, 25, 10, 5
-        );
+        welcome.setPadding(10, 25, 10, 5);
 
         layout.addView(welcome);
 
-        TextView message =
-            new TextView(this);
-
-        message.setText(
-            "Welcome Back\n" +
-            "Sign in to manage your Masjid"
-        );
-
-        message.setTextSize(15);
-
-        message.setTextColor(
-            Color.rgb(85, 100, 95)
-        );
-
-        message.setGravity(Gravity.CENTER);
-
-        message.setPadding(
-            10, 5, 10, 20
-        );
-
-        layout.addView(message);
-
-        // EMAIL FIELD
+        label("LOGIN WITH EMAIL");
 
         emailInput = field(
             "Email Address",
@@ -452,112 +439,48 @@ public class MainActivity extends Activity {
             InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS
         );
 
-        emailInput.setElevation(5f);
-        emailInput.setMinimumHeight(65);
-
-        // PASSWORD FIELD
-
         passwordInput = field(
             "Password",
             InputType.TYPE_CLASS_TEXT |
             InputType.TYPE_TEXT_VARIATION_PASSWORD
         );
 
-        passwordInput.setElevation(5f);
-        passwordInput.setMinimumHeight(65);
-
-        // LUXURY LOGIN BUTTONS
-
-        luxuryLoginButton(
-            "🔐  Secure Login",
+        luxuryButton(
+            "🔐 Login with Email",
             GREEN,
             v -> login()
         );
 
-        luxuryLoginButton(
-            "✨  Create New Account",
+        luxuryButton(
+            "📱 Login with Mobile OTP",
             BLUE,
+            v -> showPhoneLogin()
+        );
+
+        luxuryButton(
+            "Create New Account",
+            PURPLE,
             v -> register()
         );
 
-        luxuryLoginButton(
-            "🔑  Forgot Password",
+        luxuryButton(
+            "Forgot Password",
             ORANGE,
             v -> resetPassword()
         );
 
-        luxuryLoginButton(
-            "📧  Resend Verification Email",
-            PURPLE,
+        luxuryButton(
+            "Resend Verification Email",
+            GOLD,
             v -> resendVerification()
         );
 
-        // FOOTER
-
-        TextView footer =
-            new TextView(this);
-
-        footer.setText(
+        label(
             "Secure • Transparent • Worldwide"
         );
-
-        footer.setTextSize(13);
-        footer.setTextColor(DARK_GREEN);
-        footer.setGravity(Gravity.CENTER);
-
-        footer.setPadding(
-            10, 25, 10, 10
-        );
-
-        layout.addView(footer);
     }
 
-    // LUXURY LOGIN BUTTON DESIGN
-
-    private void luxuryLoginButton(
-        String text,
-        int color,
-        View.OnClickListener listener
-    ) {
-
-        Button loginButton =
-            new Button(this);
-
-        loginButton.setText(text);
-        loginButton.setTextSize(16);
-        loginButton.setAllCaps(false);
-        loginButton.setTextColor(Color.WHITE);
-
-        GradientDrawable bg =
-            new GradientDrawable(
-                GradientDrawable.Orientation.TL_BR,
-                new int[] {
-                    lightenColor(color),
-                    color
-                }
-            );
-
-        bg.setCornerRadius(25);
-
-        loginButton.setBackground(bg);
-        loginButton.setElevation(9f);
-        loginButton.setMinimumHeight(65);
-
-        loginButton.setPadding(
-            12, 15, 12, 15
-        );
-
-        loginButton.setOnClickListener(listener);
-
-        LinearLayout.LayoutParams p =
-            params();
-
-        p.setMargins(0, 10, 0, 10);
-
-        layout.addView(loginButton, p);
-    }
-
-    // FIREBASE LOGIN
+    // EMAIL LOGIN
 
     private void login() {
 
@@ -584,48 +507,18 @@ public class MainActivity extends Activity {
 
                     toast(
                         "Login failed: " +
-                        errorMessage(
-                            task.getException()
-                        )
+                        errorMessage(task.getException())
                     );
 
                     return;
                 }
 
-                FirebaseUser user =
-                    auth.getCurrentUser();
-
-                if (user == null) {
-                    toast("User not found");
-                    return;
-                }
-
-                user.reload().addOnCompleteListener(
-                    this,
-                    reloadTask -> {
-
-                        if (reloadTask.isSuccessful()
-                            && user.isEmailVerified()) {
-
-                            showDashboard();
-
-                        } else {
-
-                            auth.signOut();
-
-                            toast(
-                                "Please verify your email first"
-                            );
-
-                            showLogin();
-                        }
-                    }
-                );
+                checkCurrentUser();
             }
         );
     }
 
-    // ACCOUNT REGISTRATION
+    // REGISTER EMAIL ACCOUNT
 
     private void register() {
 
@@ -655,9 +548,7 @@ public class MainActivity extends Activity {
 
                     toast(
                         "Registration failed: " +
-                        errorMessage(
-                            task.getException()
-                        )
+                        errorMessage(task.getException())
                     );
 
                     return;
@@ -676,18 +567,11 @@ public class MainActivity extends Activity {
                         this,
                         result -> {
 
-                            if (result.isSuccessful()) {
-
-                                toast(
-                                    "Verification email sent"
-                                );
-
-                            } else {
-
-                                toast(
-                                    "Account created. Please resend verification."
-                                );
-                            }
+                            toast(
+                                result.isSuccessful()
+                                ? "Verification email sent"
+                                : "Account created. Please resend verification."
+                            );
 
                             auth.signOut();
                             showLogin();
@@ -713,26 +597,17 @@ public class MainActivity extends Activity {
                 this,
                 task -> {
 
-                    if (task.isSuccessful()) {
-
-                        toast(
-                            "Password reset email requested"
-                        );
-
-                    } else {
-
-                        toast(
-                            "Password reset failed: " +
-                            errorMessage(
-                                task.getException()
-                            )
-                        );
-                    }
+                    toast(
+                        task.isSuccessful()
+                        ? "Password reset email requested"
+                        : "Password reset failed: " +
+                          errorMessage(task.getException())
+                    );
                 }
             );
     }
 
-    // RESEND VERIFICATION
+    // RESEND EMAIL VERIFICATION
 
     private void resendVerification() {
 
@@ -787,51 +662,306 @@ public class MainActivity extends Activity {
         );
     }
 
-    // LUXURY 3D COLOURFUL DASHBOARD
+    // MOBILE PHONE LOGIN SCREEN
+
+    private void showPhoneLogin() {
+
+        screen(
+            "phone",
+            "📱 MOBILE OTP LOGIN",
+            "Login using your mobile number"
+        );
+
+        label(
+            "Enter your mobile number with country code."
+        );
+
+        label(
+            "Example: +919876543210"
+        );
+
+        phoneInput = field(
+            "Mobile Number with Country Code",
+            InputType.TYPE_CLASS_PHONE
+        );
+
+        luxuryButton(
+            "📲 Send OTP",
+            BLUE,
+            v -> sendOtp(false)
+        );
+
+        label(
+            "You will receive a six-digit verification code."
+        );
+
+        otpInput = field(
+            "Enter 6-Digit OTP",
+            InputType.TYPE_CLASS_NUMBER
+        );
+
+        otpInput.setFilters(
+            new android.text.InputFilter[]{
+                new android.text.InputFilter.LengthFilter(6)
+            }
+        );
+
+        luxuryButton(
+            "✅ Verify OTP & Login",
+            GREEN,
+            v -> verifyOtp()
+        );
+
+        luxuryButton(
+            "Resend OTP",
+            ORANGE,
+            v -> sendOtp(true)
+        );
+
+        luxuryButton(
+            "Back to Email Login",
+            PURPLE,
+            v -> showLogin()
+        );
+    }
+
+    // SEND MOBILE OTP
+
+    private void sendOtp(boolean resend) {
+
+        if (otpSending) {
+            toast("Please wait");
+            return;
+        }
+
+        String phone = value(phoneInput);
+
+        phone = phone.replaceAll("[\\s()-]", "");
+
+        if (!phone.matches("\\+[1-9][0-9]{7,14}")) {
+
+            toast(
+                "Enter a valid number with country code"
+            );
+
+            return;
+        }
+
+        if (resend &&
+            (resendToken == null ||
+             !phone.equals(pendingPhone))) {
+
+            toast(
+                "Please send a new OTP first"
+            );
+
+            return;
+        }
+
+        if (!phone.equals(pendingPhone)) {
+            verificationId = null;
+            resendToken = null;
+        }
+
+        pendingPhone = phone;
+        otpSending = true;
+
+        toast("Requesting OTP...");
+
+        PhoneAuthOptions.Builder builder =
+            PhoneAuthOptions.newBuilder(auth)
+                .setPhoneNumber(phone)
+                .setTimeout(
+                    60L,
+                    TimeUnit.SECONDS
+                )
+                .setActivity(this)
+                .setCallbacks(
+                    new PhoneAuthProvider
+                        .OnVerificationStateChangedCallbacks() {
+
+                        @Override
+                        public void onVerificationCompleted(
+                            PhoneAuthCredential credential
+                        ) {
+
+                            otpSending = false;
+
+                            toast(
+                                "Phone verification completed"
+                            );
+
+                            signInWithPhoneCredential(
+                                credential
+                            );
+                        }
+
+                        @Override
+                        public void onVerificationFailed(
+                            FirebaseException e
+                        ) {
+
+                            otpSending = false;
+
+                            toast(
+                                "OTP failed: " +
+                                errorMessage(e)
+                            );
+                        }
+
+                        @Override
+                        public void onCodeSent(
+                            String id,
+                            PhoneAuthProvider
+                                .ForceResendingToken token
+                        ) {
+
+                            otpSending = false;
+
+                            verificationId = id;
+                            resendToken = token;
+
+                            toast(
+                                "OTP requested successfully"
+                            );
+                        }
+                    }
+                );
+
+        if (resend && resendToken != null) {
+            builder.setForceResendingToken(
+                resendToken
+            );
+        }
+
+        PhoneAuthProvider.verifyPhoneNumber(
+            builder.build()
+        );
+    }
+
+    // VERIFY OTP
+
+    private void verifyOtp() {
+
+        if (otpVerifying) {
+            toast("Verification in progress");
+            return;
+        }
+
+        String code = value(otpInput);
+
+        if (code.length() != 6 ||
+            !code.matches("[0-9]{6}")) {
+
+            toast("Enter valid six-digit OTP");
+            return;
+        }
+
+        if (verificationId == null) {
+
+            toast("Please send OTP first");
+            return;
+        }
+
+        PhoneAuthCredential credential =
+            PhoneAuthProvider.getCredential(
+                verificationId,
+                code
+            );
+
+        signInWithPhoneCredential(
+            credential
+        );
+    }
+
+    // FIREBASE PHONE SIGN IN
+
+    private void signInWithPhoneCredential(
+        PhoneAuthCredential credential
+    ) {
+
+        if (otpVerifying) {
+            return;
+        }
+
+        otpVerifying = true;
+
+        auth.signInWithCredential(credential)
+            .addOnCompleteListener(
+                this,
+                task -> {
+
+                    otpVerifying = false;
+
+                    if (task.isSuccessful()) {
+
+                        FirebaseUser user =
+                            auth.getCurrentUser();
+
+                        if (user != null &&
+                            isAllowedUser(user)) {
+
+                            verificationId = null;
+                            resendToken = null;
+
+                            toast(
+                                "Mobile login successful"
+                            );
+
+                            showDashboard();
+
+                        } else {
+
+                            auth.signOut();
+
+                            toast(
+                                "Phone authentication not verified"
+                            );
+
+                            showPhoneLogin();
+                        }
+
+                    } else {
+
+                        toast(
+                            "OTP verification failed: " +
+                            errorMessage(
+                                task.getException()
+                            )
+                        );
+                    }
+                }
+            );
+    }
+
+    // LUXURY COLOURFUL DASHBOARD
 
     private void showDashboard() {
 
         currentPage = "dashboard";
 
-        ScrollView scroll =
-            new ScrollView(this);
-
+        ScrollView scroll = new ScrollView(this);
         scroll.setFillViewport(true);
         scroll.setBackgroundColor(LIGHT_BG);
 
         layout = new LinearLayout(this);
-
-        layout.setOrientation(
-            LinearLayout.VERTICAL
-        );
-
-        layout.setPadding(
-            22, 28, 22, 35
-        );
+        layout.setOrientation(LinearLayout.VERTICAL);
+        layout.setPadding(22, 28, 22, 35);
 
         scroll.addView(layout);
-
         setContentView(scroll);
-
-        // PREMIUM GREEN GRADIENT HEADER
 
         LinearLayout header =
             new LinearLayout(this);
 
-        header.setOrientation(
-            LinearLayout.VERTICAL
-        );
-
+        header.setOrientation(LinearLayout.VERTICAL);
         header.setGravity(Gravity.CENTER);
-
-        header.setPadding(
-            20, 32, 20, 32
-        );
+        header.setPadding(20, 32, 20, 32);
 
         GradientDrawable headerBg =
             new GradientDrawable(
                 GradientDrawable.Orientation.TL_BR,
-                new int[] {
+                new int[]{
                     Color.rgb(4, 65, 51),
                     Color.rgb(12, 126, 91),
                     Color.rgb(28, 159, 111)
@@ -843,8 +973,7 @@ public class MainActivity extends Activity {
         header.setBackground(headerBg);
         header.setElevation(14f);
 
-        TextView mosque =
-            new TextView(this);
+        TextView mosque = new TextView(this);
 
         mosque.setText("🕌");
         mosque.setTextSize(48);
@@ -852,24 +981,17 @@ public class MainActivity extends Activity {
 
         header.addView(mosque);
 
-        TextView title =
-            new TextView(this);
+        TextView title = new TextView(this);
 
         title.setText("MASJID FUND");
         title.setTextSize(29);
         title.setTextColor(Color.WHITE);
-
-        title.setTypeface(
-            null,
-            Typeface.BOLD
-        );
-
+        title.setTypeface(null, Typeface.BOLD);
         title.setGravity(Gravity.CENTER);
 
         header.addView(title);
 
-        TextView subtitle =
-            new TextView(this);
+        TextView subtitle = new TextView(this);
 
         subtitle.setText(
             "WORLDWIDE MASJID MANAGEMENT"
@@ -883,47 +1005,34 @@ public class MainActivity extends Activity {
 
         subtitle.setGravity(Gravity.CENTER);
 
-        subtitle.setPadding(
-            0, 10, 0, 0
-        );
-
         header.addView(subtitle);
 
-        layout.addView(
-            header,
-            params()
-        );
-
-        // WELCOME CARD
+        layout.addView(header, params());
 
         FirebaseUser user =
             auth.getCurrentUser();
 
-        TextView welcome =
-            new TextView(this);
+        String identity = "Welcome";
+
+        if (user != null) {
+
+            if (user.getEmail() != null) {
+                identity = user.getEmail();
+            } else if (user.getPhoneNumber() != null) {
+                identity = user.getPhoneNumber();
+            }
+        }
+
+        TextView welcome = new TextView(this);
 
         welcome.setText(
-            "Assalamu Alaikum!\n" +
-            (
-                user != null &&
-                user.getEmail() != null
-                ? user.getEmail()
-                : "Welcome"
-            )
+            "Assalamu Alaikum!\n" + identity
         );
 
         welcome.setTextSize(17);
-
-        welcome.setTypeface(
-            null,
-            Typeface.BOLD
-        );
-
+        welcome.setTypeface(null, Typeface.BOLD);
         welcome.setTextColor(DARK_GREEN);
-
-        welcome.setPadding(
-            22, 24, 22, 24
-        );
+        welcome.setPadding(22, 24, 22, 24);
 
         welcome.setBackground(
             background(Color.WHITE, 24)
@@ -931,36 +1040,9 @@ public class MainActivity extends Activity {
 
         welcome.setElevation(7f);
 
-        layout.addView(
-            welcome,
-            params()
-        );
+        layout.addView(welcome, params());
 
-        // SECTION TITLE
-
-        TextView section =
-            new TextView(this);
-
-        section.setText(
-            "MANAGEMENT DASHBOARD"
-        );
-
-        section.setTextSize(19);
-
-        section.setTypeface(
-            null,
-            Typeface.BOLD
-        );
-
-        section.setTextColor(DARK_GREEN);
-
-        section.setPadding(
-            8, 24, 8, 12
-        );
-
-        layout.addView(section);
-
-        // DASHBOARD ROWS
+        label("MANAGEMENT DASHBOARD");
 
         LinearLayout row1 =
             new LinearLayout(this);
@@ -983,8 +1065,6 @@ public class MainActivity extends Activity {
             LinearLayout.HORIZONTAL
         );
 
-        // REGISTER MASJID
-
         addDashboardCard(
             row1,
             "🕌",
@@ -992,8 +1072,6 @@ public class MainActivity extends Activity {
             GREEN,
             v -> showMasjidRegistration()
         );
-
-        // DONATIONS
 
         addDashboardCard(
             row1,
@@ -1003,8 +1081,6 @@ public class MainActivity extends Activity {
             v -> showDonations()
         );
 
-        // EXPENSES
-
         addDashboardCard(
             row2,
             "🧾",
@@ -1012,8 +1088,6 @@ public class MainActivity extends Activity {
             ORANGE,
             v -> showExpenses()
         );
-
-        // MEMBERS
 
         addDashboardCard(
             row2,
@@ -1023,8 +1097,6 @@ public class MainActivity extends Activity {
             v -> showMembers()
         );
 
-        // REPORTS
-
         addDashboardCard(
             row3,
             "📊",
@@ -1032,8 +1104,6 @@ public class MainActivity extends Activity {
             GOLD,
             v -> showReports()
         );
-
-        // ADMINISTRATION
 
         addDashboardCard(
             row3,
@@ -1047,36 +1117,26 @@ public class MainActivity extends Activity {
         layout.addView(row2);
         layout.addView(row3);
 
-        // FOOTER
-
-        TextView footer =
-            new TextView(this);
-
-        footer.setText(
+        label(
             "Secure • Transparent • Worldwide"
         );
 
-        footer.setTextSize(13);
-        footer.setGravity(Gravity.CENTER);
-        footer.setTextColor(DARK_GREEN);
-
-        footer.setPadding(
-            10, 24, 10, 12
-        );
-
-        layout.addView(footer);
-
         button(
             "Logout",
-            Color.rgb(50, 60, 70),
+            Color.DKGRAY,
             v -> {
+
                 auth.signOut();
+
+                verificationId = null;
+                resendToken = null;
+
                 showLogin();
             }
         );
     }
 
-    // LUXURY 3D DASHBOARD CARD
+    // COLOURFUL DASHBOARD CARDS
 
     private void addDashboardCard(
         LinearLayout row,
@@ -1094,15 +1154,12 @@ public class MainActivity extends Activity {
         );
 
         card.setGravity(Gravity.CENTER);
-
-        card.setPadding(
-            8, 22, 8, 22
-        );
+        card.setPadding(8, 22, 8, 22);
 
         GradientDrawable bg =
             new GradientDrawable(
                 GradientDrawable.Orientation.TL_BR,
-                new int[] {
+                new int[]{
                     lightenColor(color),
                     color
                 }
@@ -1121,9 +1178,7 @@ public class MainActivity extends Activity {
                 1f
             );
 
-        cp.setMargins(
-            6, 10, 6, 10
-        );
+        cp.setMargins(6, 10, 6, 10);
 
         card.setLayoutParams(cp);
 
@@ -1141,18 +1196,10 @@ public class MainActivity extends Activity {
 
         titleView.setText(title);
         titleView.setTextSize(15);
-
-        titleView.setTypeface(
-            null,
-            Typeface.BOLD
-        );
-
+        titleView.setTypeface(null, Typeface.BOLD);
         titleView.setTextColor(Color.WHITE);
         titleView.setGravity(Gravity.CENTER);
-
-        titleView.setPadding(
-            3, 14, 3, 0
-        );
+        titleView.setPadding(3, 14, 3, 0);
 
         card.addView(titleView);
 
@@ -1168,22 +1215,7 @@ public class MainActivity extends Activity {
         row.addView(card);
     }
 
-    // GRADIENT COLOUR EFFECT
-
-    private int lightenColor(int color) {
-
-        int r = Color.red(color);
-        int g = Color.green(color);
-        int b = Color.blue(color);
-
-        r = Math.min(255, r + 45);
-        g = Math.min(255, g + 45);
-        b = Math.min(255, b + 45);
-
-        return Color.rgb(r, g, b);
-    }
-
-    // PERMANENT MASJID REGISTRATION
+    // MASJID REGISTRATION
 
     private void showMasjidRegistration() {
 
@@ -1231,7 +1263,9 @@ public class MainActivity extends Activity {
                 FirebaseUser user =
                     auth.getCurrentUser();
 
-                if (user == null) {
+                if (user == null ||
+                    !isAllowedUser(user)) {
+
                     toast("Please login first");
                     return;
                 }
@@ -1243,9 +1277,9 @@ public class MainActivity extends Activity {
                 String masjidAddress = value(address);
                 String masjidPhone = value(phone);
 
-                if (masjidName.isEmpty()
-                    || masjidCountry.isEmpty()
-                    || masjidCity.isEmpty()) {
+                if (masjidName.isEmpty() ||
+                    masjidCountry.isEmpty() ||
+                    masjidCity.isEmpty()) {
 
                     toast(
                         "Enter Masjid Name, Country and City"
@@ -1258,11 +1292,11 @@ public class MainActivity extends Activity {
                     this,
                     reloadTask -> {
 
-                        if (!reloadTask.isSuccessful()
-                            || !user.isEmailVerified()) {
+                        if (!reloadTask.isSuccessful() ||
+                            !isAllowedUser(user)) {
 
                             toast(
-                                "Please verify your email first"
+                                "Authentication verification failed"
                             );
 
                             return;
@@ -1301,7 +1335,7 @@ public class MainActivity extends Activity {
         back();
     }
 
-    // SAVE MASJID TO FIRESTORE
+    // FIRESTORE MASJID SAVING
 
     private void saveMasjid(
         FirebaseUser user,
@@ -1363,11 +1397,7 @@ public class MainActivity extends Activity {
                         "Please save this Masjid ID for future reference."
                     );
 
-                    button(
-                        "Back to Dashboard",
-                        GREEN,
-                        v -> showDashboard()
-                    );
+                    back();
                 }
             )
             .addOnFailureListener(
@@ -1412,8 +1442,8 @@ public class MainActivity extends Activity {
             BLUE,
             v -> {
 
-                if (value(donor).isEmpty()
-                    || !positiveAmount(value(amount))) {
+                if (value(donor).isEmpty() ||
+                    !positiveAmount(value(amount))) {
 
                     toast(
                         "Enter donor name and positive amount"
@@ -1461,8 +1491,8 @@ public class MainActivity extends Activity {
             ORANGE,
             v -> {
 
-                if (value(description).isEmpty()
-                    || !positiveAmount(value(amount))) {
+                if (value(description).isEmpty() ||
+                    !positiveAmount(value(amount))) {
 
                     toast(
                         "Enter expense details and positive amount"
@@ -1503,7 +1533,7 @@ public class MainActivity extends Activity {
         }
     }
 
-    // MEMBERS AND COMMITTEE
+    // MEMBERS
 
     private void showMembers() {
 
@@ -1533,8 +1563,8 @@ public class MainActivity extends Activity {
             PURPLE,
             v -> {
 
-                if (value(name).isEmpty()
-                    || value(designation).isEmpty()) {
+                if (value(name).isEmpty() ||
+                    value(designation).isEmpty()) {
 
                     toast(
                         "Enter member name and designation"
@@ -1585,7 +1615,7 @@ public class MainActivity extends Activity {
         );
 
         label(
-            "Actual member details and financial figures will appear after secure Firestore integration."
+            "Actual financial figures and member details will appear after Firestore integration."
         );
 
         back();
@@ -1613,13 +1643,13 @@ public class MainActivity extends Activity {
         );
 
         label(
-            "The registering user's UID is stored as the initial administrator. Role management will be enabled after secure permissions are implemented."
+            "The registering user's UID is stored as the initial administrator. Secure role management is pending."
         );
 
         back();
     }
 
-    // BACK TO DASHBOARD
+    // BACK BUTTON
 
     private void back() {
 
@@ -1633,10 +1663,15 @@ public class MainActivity extends Activity {
     @Override
     public void onBackPressed() {
 
-        if ("login".equals(currentPage)
-            || "dashboard".equals(currentPage)) {
+        if ("login".equals(currentPage) ||
+            "dashboard".equals(currentPage)) {
 
             super.onBackPressed();
+            return;
+        }
+
+        if ("phone".equals(currentPage)) {
+            showLogin();
             return;
         }
 
