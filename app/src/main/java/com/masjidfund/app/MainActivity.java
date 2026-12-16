@@ -93,7 +93,7 @@ public class MainActivity extends Activity {
         );
     }
 
-    // BACKGROUND DESIGN
+    // COMMON BACKGROUND DESIGN
 
     private GradientDrawable background(
         int color,
@@ -288,15 +288,163 @@ public class MainActivity extends Activity {
         return error.getLocalizedMessage();
     }
 
-    // LOGIN SCREEN
+    // LUXURY 3D LOGIN SCREEN
 
     private void showLogin() {
 
-        screen(
-            "login",
-            "MASJID FUND APP",
-            "Secure Worldwide Mosque Management"
+        currentPage = "login";
+
+        ScrollView scroll =
+            new ScrollView(this);
+
+        scroll.setFillViewport(true);
+
+        scroll.setBackgroundColor(
+            Color.rgb(242, 248, 245)
         );
+
+        layout = new LinearLayout(this);
+
+        layout.setOrientation(
+            LinearLayout.VERTICAL
+        );
+
+        layout.setPadding(
+            26, 35, 26, 35
+        );
+
+        scroll.addView(layout);
+        setContentView(scroll);
+
+        // PREMIUM MASJID HEADER
+
+        LinearLayout header =
+            new LinearLayout(this);
+
+        header.setOrientation(
+            LinearLayout.VERTICAL
+        );
+
+        header.setGravity(Gravity.CENTER);
+
+        header.setPadding(
+            20, 35, 20, 35
+        );
+
+        GradientDrawable headerBg =
+            new GradientDrawable(
+                GradientDrawable.Orientation.TL_BR,
+                new int[] {
+                    Color.rgb(3, 60, 47),
+                    Color.rgb(10, 120, 87),
+                    Color.rgb(27, 166, 115)
+                }
+            );
+
+        headerBg.setCornerRadius(35);
+
+        header.setBackground(headerBg);
+        header.setElevation(14f);
+
+        TextView mosque =
+            new TextView(this);
+
+        mosque.setText("🕌");
+        mosque.setTextSize(65);
+        mosque.setGravity(Gravity.CENTER);
+
+        header.addView(mosque);
+
+        TextView title =
+            new TextView(this);
+
+        title.setText("MASJID FUND");
+        title.setTextSize(30);
+
+        title.setTypeface(
+            null,
+            Typeface.BOLD
+        );
+
+        title.setTextColor(Color.WHITE);
+        title.setGravity(Gravity.CENTER);
+
+        header.addView(title);
+
+        TextView subtitle =
+            new TextView(this);
+
+        subtitle.setText(
+            "WORLDWIDE MASJID MANAGEMENT"
+        );
+
+        subtitle.setTextSize(12);
+
+        subtitle.setTextColor(
+            Color.rgb(255, 220, 125)
+        );
+
+        subtitle.setGravity(Gravity.CENTER);
+
+        subtitle.setPadding(
+            0, 12, 0, 0
+        );
+
+        header.addView(subtitle);
+
+        layout.addView(
+            header,
+            params()
+        );
+
+        // WELCOME MESSAGE
+
+        TextView welcome =
+            new TextView(this);
+
+        welcome.setText(
+            "Assalamu Alaikum!"
+        );
+
+        welcome.setTextSize(24);
+
+        welcome.setTypeface(
+            null,
+            Typeface.BOLD
+        );
+
+        welcome.setTextColor(DARK_GREEN);
+        welcome.setGravity(Gravity.CENTER);
+
+        welcome.setPadding(
+            10, 25, 10, 5
+        );
+
+        layout.addView(welcome);
+
+        TextView message =
+            new TextView(this);
+
+        message.setText(
+            "Welcome Back\n" +
+            "Sign in to manage your Masjid"
+        );
+
+        message.setTextSize(15);
+
+        message.setTextColor(
+            Color.rgb(85, 100, 95)
+        );
+
+        message.setGravity(Gravity.CENTER);
+
+        message.setPadding(
+            10, 5, 10, 20
+        );
+
+        layout.addView(message);
+
+        // EMAIL FIELD
 
         emailInput = field(
             "Email Address",
@@ -304,35 +452,109 @@ public class MainActivity extends Activity {
             InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS
         );
 
+        emailInput.setElevation(5f);
+        emailInput.setMinimumHeight(65);
+
+        // PASSWORD FIELD
+
         passwordInput = field(
             "Password",
             InputType.TYPE_CLASS_TEXT |
             InputType.TYPE_TEXT_VARIATION_PASSWORD
         );
 
-        button(
-            "Login",
+        passwordInput.setElevation(5f);
+        passwordInput.setMinimumHeight(65);
+
+        // LUXURY LOGIN BUTTONS
+
+        luxuryLoginButton(
+            "🔐  Secure Login",
             GREEN,
             v -> login()
         );
 
-        button(
-            "Create New Account",
+        luxuryLoginButton(
+            "✨  Create New Account",
             BLUE,
             v -> register()
         );
 
-        button(
-            "Forgot Password",
+        luxuryLoginButton(
+            "🔑  Forgot Password",
             ORANGE,
             v -> resetPassword()
         );
 
-        button(
-            "Resend Verification Email",
+        luxuryLoginButton(
+            "📧  Resend Verification Email",
             PURPLE,
             v -> resendVerification()
         );
+
+        // FOOTER
+
+        TextView footer =
+            new TextView(this);
+
+        footer.setText(
+            "Secure • Transparent • Worldwide"
+        );
+
+        footer.setTextSize(13);
+        footer.setTextColor(DARK_GREEN);
+        footer.setGravity(Gravity.CENTER);
+
+        footer.setPadding(
+            10, 25, 10, 10
+        );
+
+        layout.addView(footer);
+    }
+
+    // LUXURY LOGIN BUTTON DESIGN
+
+    private void luxuryLoginButton(
+        String text,
+        int color,
+        View.OnClickListener listener
+    ) {
+
+        Button loginButton =
+            new Button(this);
+
+        loginButton.setText(text);
+        loginButton.setTextSize(16);
+        loginButton.setAllCaps(false);
+        loginButton.setTextColor(Color.WHITE);
+
+        GradientDrawable bg =
+            new GradientDrawable(
+                GradientDrawable.Orientation.TL_BR,
+                new int[] {
+                    lightenColor(color),
+                    color
+                }
+            );
+
+        bg.setCornerRadius(25);
+
+        loginButton.setBackground(bg);
+        loginButton.setElevation(9f);
+        loginButton.setMinimumHeight(65);
+
+        loginButton.setPadding(
+            12, 15, 12, 15
+        );
+
+        loginButton.setOnClickListener(listener);
+
+        LinearLayout.LayoutParams p =
+            params();
+
+        p.setMargins(0, 10, 0, 10);
+
+        layout.addView(loginButton, p);
     }
 
     // FIREBASE LOGIN
